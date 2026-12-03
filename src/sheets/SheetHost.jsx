@@ -45,6 +45,9 @@ function SessionSheet() {
       <button onClick={() => C.copyForClaude('session', x.id)} className="mt-3 w-full flex items-center gap-2.5 min-h-[52px] px-3.5 rounded-[12px] bg-blueSoft text-blueInk text-left">
         <Icon name="sparkle" className="w-5 h-5 flex-none" /><span className="flex-1 t-b1 !text-[15px] text-blueInk">Claude에게 코칭 받기<small className="block t-cap !text-blueInk opacity-75 !font-normal">오늘 기록과 이전 기록을 복사해요 → 채팅에 붙여 넣기</small></span><Icon name="copy" className="w-[18px] h-[18px] flex-none" /></button>
     </section>
+    {C.sameDayOthers(x).length > 0 && <section className="card mb-3"><h2 className="t-h2">같은 날 기록이 더 있어요</h2><p className="t-cap mt-1">합치면 이 기록 하나로 정리돼요. 무게·횟수가 똑같은 종목은 한 번만 남아요.</p>
+      <div className="row-sep mt-2">{C.sameDayOthers(x).map(o => <div key={o.id} className="flex items-center gap-3 py-2.5"><Pn className="flex-1" title={`${C.hm(o.startedAt)} · ${o.exercises.map(e => EX[e.id]?.name).filter(Boolean).join(', ')}`} sub={`${o.exercises.length}종목${o.manual ? ' · 직접 추가' : ''}`} />
+        <Button size="sm" variant="blue" onClick={() => C.mergeInto(x.id, o.id)}>합치기</Button></div>)}</div></section>}
     {r && <Fold title="예전 AI 코치 리포트"><div><h3 className="t-b1 mb-1">{r.headline}</h3>
       {r.growth?.map(o => <p key={o.id} className="t-b2 !text-ink mt-1"><b className="font-semibold">{EX[o.id]?.name}</b> · {o.detail}</p>)}
       {r.coachNote && <p className="t-b2 mt-2">{r.coachNote}</p>}</div></Fold>}

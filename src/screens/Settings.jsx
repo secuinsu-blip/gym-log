@@ -23,7 +23,7 @@ export default function Settings() {
   const age = C.backupAgeDays();
   const restore = async f => {
     if (!f) return; setBusy(true);
-    try { const r = await C.importBackup(await f.text()); toast.success(`복원했어요 · 운동 ${r.sessions}회`); }
+    try { const r = await C.importBackup(await f.text()); toast.success(r.merged ? `오늘 기록에 ${r.merged}종목을 합쳤어요` : `복원했어요 · 운동 ${r.sessions}회`); }
     catch (e) { toast.error(e.message || '복원하지 못했어요'); }
     setBusy(false); if (file.current) file.current.value = '';
   };
@@ -67,6 +67,6 @@ export default function Settings() {
     </section>
 
     <div className="text-center"><Button variant="link" onClick={() => { S.onbStep = 0; C.openSheet({mode:'onb'}); }}>사용 안내 다시 보기</Button></div>
-    <p className="t-b2 text-center">앱 v4.5 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
+    <p className="t-b2 text-center">앱 v4.6 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
   </>;
 }

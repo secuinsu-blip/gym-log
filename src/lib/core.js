@@ -477,6 +477,25 @@ export function resetAdj() { S.settings.volAdj = {}; logAdj('전체', 0, '초기
 export const csvData = () => { const rows = [['날짜', '루틴', '종목', '기구', '세트', '종류', '무게', '단위', '횟수', '여유(RIR)', '어깨통증', '펌핑']];
   doneSessions().forEach(s => s.exercises.forEach(x => x.sets.forEach((t, j) => rows.push([s.date, dayName(s.day, s), EX[x.id].name, EX[x.id].gear, j + 1, t.type === 'w' ? '워밍업' : t.type === 'd' ? '드롭' : '일반', t.w, x.unit === 'pin' ? '칸' : 'kg', t.r, t.rir ?? '', x.pain ?? '', x.pump ?? '']))));
   return '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'); };
+/* 같은 날 기록 합치기: 종목을 뒤에 붙이고(무게·횟수가 똑같은 종목은 건너뜀) 끝난 시각을 늘려요 */
+const setsKey = x => x.id + ':' + x.sets.filter(t => t.done).map(t => t.w + 'x' + t.r).join(',');
+function appendExercises(host, other) {
+  const have = new Set(host.exercises.map(setsKey)); let n = 0;
+  other.exercises.filter(x => EX[x.id]).forEach(x => { if (!have.has(setsKey(x))) { host.exercises.push(JSON.parse(JSON.stringify(x))); n++; } });
+  const st = [host.startedAt, other.startedAt].filter(Boolean).sort()[0], en = [host.endedAt, other.endedAt].filter(Boolean).sort().pop();
+  if (!host.manual && other.manual) { /* 직접 적은 쪽 시간은 추정이라 앱 기록 시간을 우선 */ } else { host.startedAt = st; }
+  if (en > host.endedAt) host.endedAt = en;
+  host.durationSec = Math.max(host.durationSec || 0, Math.round((new Date(host.endedAt) - new Date(host.startedAt)) / 1000));
+  host.stats = stats(host); host.editedAt = new Date().toISOString();
+  return n;
+}
+export const sameDayOthers = s => S.sessions.filter(o => o.status === 'done' && o.date === s.date && o.id !== s.id);
+export async function mergeInto(hostId, otherId) {
+  const host = S.sessions.find(o => o.id === hostId), other = S.sessions.find(o => o.id === otherId); if (!host || !other) return;
+  const n = appendExercises(host, other);
+  S.sessions = S.sessions.filter(o => o.id !== otherId); saveSession(host, 0); await delDoc('sessions/' + otherId);
+  toast.success(n ? `${n}종목을 합쳤어요` : '겹치는 종목만 있어서 하나로 정리했어요'); emit();
+}
 export const backupData = () => JSON.stringify({app:'gym-log', schema:SCHEMA, exportedAt:new Date().toISOString(), settings:S.settings, sessions:S.sessions.map(cleanS), reports:Object.fromEntries(Object.entries(S.reports).filter(([k]) => !k.startsWith('_'))), body:S.body, nutrition:S.nutrition}, null, 2);
 
 /* ───────── 백업·복원 ───────── */
@@ -499,13 +518,19 @@ export async function importBackup(text) {
   const sess = d.sessions.filter(s => s && s.id && Array.isArray(s.exercises) && s.status === 'done');
   const keepBackupAt = S.settings.lastBackupAt;
   if (d.settings && typeof d.settings === 'object') await W('settings/main', {...S.settings, ...d.settings, lastBackupAt:keepBackupAt, onboarded:true});
-  for (const s of sess) await W('sessions/' + s.id, s);
+  let merged = 0;
+  for (const s of sess) {
+    // 추가분 파일(mergeSameDay): 같은 날 앱에 남긴 기록이 있으면 새로 만들지 않고 그 기록에 종목을 붙여요
+    const host = s.mergeSameDay ? S.sessions.filter(o => o.status === 'done' && o.date === s.date && o.id !== s.id).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0] : null;
+    if (host) { const n = appendExercises(host, s); await W('sessions/' + host.id, cleanS(host)); await S.db.doc('sessions/' + s.id).delete().catch(() => {}); merged += n; continue; }
+    const c = {...s}; delete c.mergeSameDay; await W('sessions/' + s.id, c);
+  }
   for (const [k, r] of Object.entries(d.reports || {})) if (r && r.id && !k.startsWith('_')) await W('reports/' + r.id, r);
   for (const b of d.body || []) if (b?.date && num(b.kg)) await W('body/' + b.date, b);
   for (const n of d.nutrition || []) if (n?.date && num(n.protein) != null) await W('nutrition/' + n.date, n);
   await loadAll();
   emit();
-  return {sessions:sess.length, body:(d.body || []).length};
+  return {sessions:sess.length, merged, body:(d.body || []).length};
 }
 
 /* ───────── 불러오기 ───────── */

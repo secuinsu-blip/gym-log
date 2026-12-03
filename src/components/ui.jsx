@@ -66,13 +66,13 @@ export function Stepper({value, unit, onStep, onSet, onCommit, label, done, size
   const [editing, setEditing] = useState(false); const [txt, setTxt] = useState('');
   const minus = useRepeat(() => onStep(-1), onCommit), plus = useRepeat(() => onStep(1), onCommit);
   const btn = cn('grid place-items-center text-[#8b95a1] active:bg-[#e5e8eb] active:text-ink transition-colors');
-  return <div className={cn('grid bg-card2 overflow-hidden', lg ? 'grid-cols-[52px_minmax(0,1fr)_52px] h-[88px] rounded-[20px]' : 'grid-cols-[30px_minmax(0,1fr)_30px] h-[50px] rounded-[14px]', done && 'opacity-50')}>
+  return <div className={cn('grid bg-card2 overflow-hidden', lg ? 'grid-cols-[44px_minmax(0,1fr)_44px] h-[52px] rounded-xl' : 'grid-cols-[30px_minmax(0,1fr)_30px] h-[50px] rounded-[14px]', done && 'opacity-50')}>
     <button className={btn} aria-label={label + ' 줄이기'} {...minus}><Icon name="minus" className={lg ? 'w-6 h-6' : 'w-[18px] h-[18px]'} /></button>
     {editing
-      ? <input autoFocus inputMode="decimal" className={cn('w-full bg-transparent text-center num outline-none', lg ? 'text-[36px]' : 'text-[21px]')} value={txt} aria-label={label}
+      ? <input autoFocus inputMode="decimal" className={cn('w-full bg-transparent text-center num outline-none', lg ? 'text-[22px]' : 'text-[21px]')} value={txt} aria-label={label}
           onChange={e => setTxt(e.target.value)} onBlur={() => { const v = parseFloat(txt); if (!isNaN(v)) onSet(v); setEditing(false); }} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
       : <button className="flex items-center justify-center min-w-0" aria-label={`${label} ${value}${unit}, 눌러서 직접 입력`} onClick={() => { setTxt(String(value)); setEditing(true); }}>
-          <span className="inline-flex items-baseline gap-[2px]"><Rolling value={value} className={cn('num', lg ? 'text-[38px]' : 'text-[20px]')} /><small className={cn('text-[#8b95a1] font-medium flex-none', lg ? 'text-[15px]' : 'text-[11px]')}>{unit}</small></span></button>}
+          <span className="inline-flex items-baseline gap-[2px]"><Rolling value={value} className={cn('num', lg ? 'text-[22px]' : 'text-[20px]')} /><small className={cn('text-[#8b95a1] font-medium flex-none', lg ? 'text-[15px]' : 'text-[11px]')}>{unit}</small></span></button>}
     <button className={btn} aria-label={label + ' 늘리기'} {...plus}><Icon name="plus" className={lg ? 'w-6 h-6' : 'w-[18px] h-[18px]'} /></button>
   </div>;
 }

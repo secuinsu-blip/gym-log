@@ -30,7 +30,7 @@ export const Button = React.forwardRef(({variant = 'outline', size = 'md', class
 const ICONS = {copy:L.Copy, share:L.Share2, sparkle:L.Sparkles, clock:L.Clock3, today:L.Dumbbell, report:L.FileText, progress:L.ChartNoAxesColumn, settings:L.SlidersHorizontal,
   check:L.Check, chev:L.ChevronRight, left:L.ChevronLeft, up:L.ArrowUp, down:L.ArrowDown, x:L.X, trophy:L.Trophy, swap:L.ArrowLeftRight, play:L.Play,
   minus:L.Minus, plus:L.Plus, timer:L.Timer, flame:L.Flame, calendar:L.CalendarDays, info:L.Info, warn:L.TriangleAlert, book:L.BookOpen, edit:L.Pencil, trash:L.Trash2,
-  download:L.Download, upload:L.Upload, phone:L.Smartphone, shield:L.ShieldCheck, scale:L.Scale, egg:L.Egg, list:L.ListChecks, refresh:L.RotateCcw, open:L.ExternalLink, fold:L.ChevronDown};
+  download:L.Download, upload:L.Upload, phone:L.Smartphone, shield:L.ShieldCheck, scale:L.Scale, egg:L.Egg, list:L.ListChecks, refresh:L.RotateCcw, open:L.ExternalLink, fold:L.ChevronDown, zoom:L.Maximize2};
 export const Icon = ({name, className = 'w-6 h-6', stroke}) => { const C = ICONS[name] || L.Circle; return <C className={className} strokeWidth={stroke ?? (name === 'check' ? 2.6 : 2)} aria-hidden="true" />; };
 
 /* 스위치: Radix Switch */

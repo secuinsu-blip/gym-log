@@ -83,20 +83,29 @@ function TextSheet() {
 }
 
 function GuideSheet() {
+  const [zoom, setZoom] = React.useState(false);
   const s = useStore(), id = s.sheet.id, e = EX[id], m = MOV[e.mov] || {steps:[], caution:''}, main = e.base || id, alts = C.altList(main).filter(a => a !== id);
+  React.useEffect(() => setZoom(false), [id]);
   const q = encodeURIComponent(`${e.gear.replace(/\(.*?\)/g, '').trim()} ${e.name} 사용법`);
   return <>
     {s.sheet.from && EX[s.sheet.from] && <button onClick={() => C.openSheet({mode:'guide', id:s.sheet.from})} className="flex items-center gap-1 text-[14px] text-blue font-semibold min-h-[40px] -mb-1"><Icon name="left" className="w-4 h-4" />{EX[s.sheet.from].name}({EX[s.sheet.from].gear.split(' ')[0]})로 돌아가기</button>}
-    <Top title={e.name} sub={e.gear} />
-    <Fold title="동작 사진 보기" right="시작 · 끝 자세">
-      <div className="anim-img relative aspect-[4/3] rounded-2xl overflow-hidden bg-black">
+    <div className="flex items-start gap-3 mb-4 pt-1 px-1">
+      <div className="min-w-0 flex-1"><Drawer.Title className="t-h1">{e.name}</Drawer.Title><div className="t-cap mt-1">{e.gear}</div></div>
+      <button onClick={() => setZoom(true)} aria-label="동작 사진 크게 보기" className="relative flex-none w-[64px] h-[48px] rounded-[12px] overflow-hidden bg-line mt-0.5">
+        <img src={`img/${e.mov}-1.jpg`} alt="" className="w-full h-full object-cover" />
+        <span className="absolute right-1 bottom-1 w-[18px] h-[18px] rounded-full bg-black/55 text-white grid place-items-center"><Icon name="zoom" className="w-[11px] h-[11px]" stroke={2.6} /></span></button>
+      <Button variant="soft" size="sm" className="flex-none mt-0.5" onClick={C.closeSheet}>닫기</Button>
+    </div>
+    <AnimatePresence>{zoom && <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={() => setZoom(false)} role="dialog" aria-label={`${e.name} 동작 사진`}
+      className="absolute inset-0 z-50 bg-black/90 rounded-t-[22px] flex flex-col items-center justify-center px-4">
+      <motion.div initial={{scale:.85}} animate={{scale:1}} exit={{scale:.9}} transition={{type:'spring', stiffness:400, damping:32}} className="anim-img relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-black">
         <img className="absolute inset-0 w-full h-full object-cover" src={`img/${e.mov}-0.jpg`} alt={`${e.name} 시작 자세`} />
         <img className="b absolute inset-0 w-full h-full object-cover" src={`img/${e.mov}-1.jpg`} alt={`${e.name} 끝 자세`} />
         <span className="lab la absolute left-2.5 bottom-2.5 bg-black/65 text-white text-[13px] font-semibold rounded-lg px-2.5 py-0.5">시작 자세</span>
         <span className="lab lb absolute left-2.5 bottom-2.5 bg-black/65 text-white text-[13px] font-semibold rounded-lg px-2.5 py-0.5">끝 자세</span>
-      </div>
-      <p className="t-cap mt-2">같은 동작의 예시 사진이에요. 헬스장 기구와 모양이 조금 다를 수 있어요.</p>
-    </Fold>
+      </motion.div>
+      <p className="text-white/70 text-[13px] mt-3 text-center">예시 사진이라 헬스장 기구와 조금 다를 수 있어요 · 아무 곳이나 누르면 닫혀요</p>
+    </motion.div>}</AnimatePresence>
     <section className="card mb-3"><h2 className="t-h2">이렇게 하세요</h2><ol className="list-decimal pl-5 text-[15px] leading-relaxed space-y-1.5 mt-2">{m.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>{m.caution && <Warn>{m.caution}</Warn>}
       {STRETCH_SAFE.has(e.mov) ? <Hint>늘어나는 구간(근육이 길어지는 쪽)은 2~3초 천천히, 가장 늘어난 지점에서 반동 없이 바로 올라와요. 긴 근육 길이에서의 훈련이 근비대에 유리하다는 연구(Wolf 2023)가 근거예요.</Hint> : STRETCH_NO.has(e.mov) ? <p className="t-b2">어깨 보호를 위해 이 동작은 깊게 늘리지 않아요. 편한 범위까지만.</p> : null}
       <p className="t-b2">목표 여유 횟수 {C.rirTarget(id)}개 · 마지막 세트는 실패 직전까지</p><p className="t-b2">목표 {e.lo === e.hi ? e.hi : e.lo + '~' + e.hi}회 · 휴식 {e.rest}초 · 무게 간격 {e.step}kg</p></section>

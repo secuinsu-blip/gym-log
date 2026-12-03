@@ -1,0 +1,41 @@
+/* 디자인 원칙
+   VOICE: 트레이너 존댓말, 짧게. 한 화면에 한 가지 행동
+   LOOK: 밝은 회색 바탕 + 흰 카드 + 파랑 하나. 큰 숫자, 넉넉한 터치 영역(44px+)
+   TYPE: Pretendard(앱에 내장 → 오프라인에서도 같은 글꼴), 숫자는 고정폭 숫자(tabular-nums)
+   LAYOUT: 560px 단일 컬럼, 하단 4탭, 주요 버튼 하단 고정, 상세는 끌어내리는 시트 */
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{color-scheme:light;
+--bg:#f2f4f6;--card:#fff;--card2:#f4f5f7;--line:#e5e8eb;--ink:#191f28;--mute:#6b7684;
+--brand:#1f6feb;--blue:#1f6feb;--blueSoft:#e8f1fe;--blueInk:#1557c0;
+--warn:#b45309;--warnSoft:#fff4e5;--good:#0b8457;--goodSoft:#e6f6ef;--gold:#a16207;--goldSoft:#fff7df}
+*{min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em;overflow-x:clip;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+button{cursor:pointer;touch-action:manipulation}button:disabled{cursor:default;opacity:.4}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input,select{font-size:16px;font-family:inherit}
+.num{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(25,31,40,.04)}
+.field{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:10px 12px;color:var(--ink)}
+.field:focus{border-color:var(--blue);outline:none;background:#fff}
+select.field{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.chip{flex:none;min-height:42px;padding:0 15px;border-radius:21px;background:var(--card2);border:1px solid transparent;font-size:15px;font-weight:500;white-space:nowrap;color:#4e5968}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+.chip.red[aria-pressed=true]{background:var(--blue);color:#fff}
+.chip.hi[aria-pressed=true]{background:var(--warn);color:#fff}
+.row-sep>*+*{border-top:1px solid var(--line)}
+.scroll-x{overflow-x:auto;scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 18px;font-weight:600;color:#4e5968}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'';flex:none;width:8px;height:8px;border-right:2px solid #8b95a1;border-bottom:2px solid #8b95a1;transform:rotate(45deg);margin:-4px 4px 0;transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+details.fold>.fold-body{padding:0 18px 18px}
+.anim-img .b,.anim-img .lb{animation:fB 2.4s steps(1,end) infinite}.anim-img .la{animation:fA 2.4s steps(1,end) infinite}
+@keyframes fB{0%{opacity:0}50%{opacity:1}100%{opacity:0}}@keyframes fA{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+.skel{border-radius:20px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:300% 100%;animation:sk 1.4s infinite}
+@keyframes sk{to{background-position:-150% 0}}
+[data-vaul-drawer]{touch-action:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anim-img{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:auto!important}.anim-img img{position:static!important;aspect-ratio:4/3}.anim-img .b,.anim-img .la,.anim-img .lb{opacity:1}.anim-img .lab{display:none}}

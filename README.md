@@ -3,7 +3,7 @@
 머신 위주 4주 전신 루틴용 개인 운동 기록 앱입니다. 폰에 설치해서 쓰는 웹앱(PWA)이고, 인터넷이 없어도 열립니다.
 
 - 주소: https://secuinsu-blip.github.io/gym-log/
-- 기록 저장 위치: **폰의 브라우저 저장소(IndexedDB)**. 서버로 보내지 않습니다.
+- 기록 저장 위치: **폰의 브라우저 저장소(IndexedDB)** 우선. 설정에서 연결하면 **비공개 저장소 secuinsu-blip/gym-log-data**로 자동 동기화(`src/lib/sync.js`)
 - 백업: 설정 → 백업 파일 보내기(카톡 나에게·드라이브). 복원: 설정 → 백업에서 복원.
 - AI 코칭: 앱에 AI는 없습니다. "Claude에게 코칭 받기"를 누르면 기록이 정리된 글이 복사되고, Claude 채팅에 붙여 넣으면 됩니다.
 
@@ -40,6 +40,14 @@ npm run build    # dist/ 에 배포용 파일 생성
 - `public/` — 사용법 사진(free-exercise-db, 퍼블릭 도메인), 앱 아이콘
 
 상태는 `core.js`의 `S`를 직접 바꾸고 `emit()`을 부르면 다시 그려집니다(useSyncExternalStore).
+
+## 기록 동기화 (로컬 우선)
+
+- 폰에 먼저 저장 → 인터넷이 되면 Git Data API로 바뀐 파일을 한 커밋에 묶어 올리고, 저장소에서 바뀐 파일(sha가 다른 것)만 내려받음
+- 데이터 저장소 파일: `settings/main.json`, `sessions/<id>.json`, `reports/<id>.json`, `body/<날짜>.json`, `nutrition/<날짜>.json`
+- 양쪽에서 같은 파일을 고치면 `_u`(고친 시각, ms)가 큰 쪽이 이김. 저장소 파일을 손으로 고칠 땐 `_u`를 현재 시각으로
+- 운동 중인 세션 파일은 내려받아 덮어쓰지 않음. 토큰·색인은 폰의 `_sync/` 경로에만 저장
+- 비공개 저장소가 아니면 연결을 거부함
 
 ## 바꾸면 안 되는 것
 

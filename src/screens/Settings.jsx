@@ -33,6 +33,8 @@ export default function Settings() {
     <button onClick={C.openRoutine} className="card w-full flex items-center justify-between gap-3 text-left mb-3 min-h-[64px]">
       <Pn title="루틴 편집" sub={`${C.days().map(d => `${d.name} ${C.itemsFor(d.key, 40).length}·${C.itemsFor(d.key, 60).length}·${C.itemsFor(d.key, 80).length}종목`).join(' · ')} (40·60·80분)`} /><Icon name="chev" className="w-5 h-5 text-mute" /></button>
 
+    <SyncCard />
+
     <section className="card mb-3">
       <div className="flex items-center justify-between gap-2"><h2 className="t-h2">백업</h2><Pill ok={age != null && age < 7}>{age == null ? '백업 안 함' : age === 0 ? '오늘 백업' : `${age}일 전`}</Pill></div>
       <p className="t-b2 mt-1">기록은 이 폰에만 있어요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 꼭 백업해 두세요.</p>
@@ -67,6 +69,36 @@ export default function Settings() {
     </section>
 
     <div className="text-center"><Button variant="link" onClick={() => { S.onbStep = 0; C.openSheet({mode:'onb'}); }}>사용 안내 다시 보기</Button></div>
-    <p className="t-b2 text-center">앱 v4.6 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
+    <p className="t-b2 text-center">앱 v4.7 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
   </>;
+}
+
+/* GitHub 비공개 저장소 동기화 */
+function SyncCard() {
+  const s = useStore(), st = s.sync;
+  const [repo, setRepo] = useState('secuinsu-blip/gym-log-data'), [token, setToken] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [arm, setArm] = useState(false);
+  const go = async () => { setBusy(true); setErr(''); try { await C.connectSync(token, repo); setToken(''); } catch (e) { setErr(e.message); } setBusy(false); };
+  const when = st.lastSync ? (() => { const d = new Date(st.lastSync), m = Math.round((Date.now() - d) / 6e4); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${C.md(C.ymd(d))} ${C.hm(st.lastSync)}`; })() : '아직 안 함';
+  if (!st.connected) return <section className="card mb-3">
+    <h2 className="t-h2">기록 동기화</h2>
+    <p className="t-b2 mt-1">GitHub 비공개 저장소에 기록을 자동으로 올려요. 폰을 바꿔도 이어지고, Claude가 기록을 직접 보고 고쳐 줄 수 있어요.</p>
+    <div className="t-cap mt-4 mb-1.5">저장소 (아이디/이름)</div>
+    <input className="field" value={repo} onChange={e => setRepo(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="저장소" />
+    <div className="t-cap mt-3 mb-1.5">토큰 (github_pat_로 시작)</div>
+    <input className="field" type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="붙여 넣기" autoComplete="off" aria-label="GitHub 토큰" />
+    {err && <Warn>{err}</Warn>}
+    <Button variant="primary" className="w-full mt-3" disabled={busy || token.trim().length < 20 || !repo.includes('/')} onClick={go}>{busy ? '연결하고 올리는 중…' : '연결하기'}</Button>
+    <p className="t-cap mt-2">토큰은 이 폰에만 저장되고, 이 저장소 하나의 파일만 읽고 쓸 수 있게 만들어 주세요.</p>
+  </section>;
+  const ok = !st.error && !st.pending;
+  return <section className="card mb-3">
+    <div className="flex items-center justify-between gap-2"><h2 className="t-h2">기록 동기화</h2><Pill ok={ok}>{st.busy ? '동기화 중' : st.error ? '확인 필요' : st.pending ? `올릴 기록 ${st.pending}개` : '동기화됨'}</Pill></div>
+    <div className="row-sep mt-2">
+      <div className="flex justify-between items-center gap-3 py-2.5"><Pn title="저장소" sub={st.repo} /><a className="t-cap !text-blue !font-semibold flex-none" href={`https://github.com/${st.repo}`} target="_blank" rel="noreferrer">열기</a></div>
+      <div className="flex justify-between items-center gap-3 py-2.5"><Pn title="마지막 동기화" sub={when} /><Button size="sm" variant="blue" disabled={st.busy} onClick={() => C.syncNowFn()}>지금 동기화</Button></div>
+    </div>
+    {st.error && <Warn>{st.error}</Warn>}
+    <p className="t-cap mt-1">운동을 마치거나 앱을 열 때 자동으로 올리고 받아요. 운동 중인 기록은 덮어쓰지 않아요.</p>
+    <div className="text-center"><Button variant="link" onClick={() => { if (!arm) { setArm(true); setTimeout(() => setArm(false), 3000); return; } setArm(false); C.disconnectSync(); }}>{arm ? '한 번 더 누르면 연결을 끊어요' : '연결 끊기'}</Button></div>
+  </section>;
 }

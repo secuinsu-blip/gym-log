@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { openStorage, askPersist, saveFile, copyText } from './storage.js';
+import { wrapForSync, initSync, syncNow, connect as syncConnect, disconnect as syncDisconnect, syncState } from './sync.js';
 import { SCHEMA, PROFILE, PROGRAM, EX, MOV, DEFAULT_ROUTINE, COURSES, tierOf, plan } from './data.js';
 export { SCHEMA, EX, MOV, COURSES, DEFAULT_ROUTINE, plan, copyText };
 
@@ -22,7 +23,7 @@ export const addDays = (ds, n) => { const d = new Date(ds + 'T12:00'); d.setDate
 
 /* ───────── 스토어 ───────── */
 export const S = {
-  loaded:false, db:null, persisted:null,
+  loaded:false, db:null, persisted:null, sync:{connected:false, repo:'', lastSync:null, busy:false, error:'', pending:0}, reloadAfter:false,
   settings:{schema:SCHEMA, startDate:null, units:{}, setTips:true, sound:true, weeklyGoal:3, onboarded:false, lastBackupAt:null, routine:null, course:60, notes:{}, steps:{}, volAdj:{}, volAdjLog:[]},
   sessions:[], reports:{}, body:[], nutrition:[], cur:null, pickDay:null, pickSave:false,
   draft:{condition:'보통', shoulder:0, memo:'', course:null, soreness:{}},
@@ -357,6 +358,7 @@ export function finishSession() {
     Object.entries(by).forEach(([p, a]) => { const m = mean(a); if (m <= 1.5 && !so[p] && (adj[p] || 0) < 3) { adj[p] = (adj[p] || 0) + 1; logAdj(p, 1, '펌핑 약·근육통 없음'); } });
     saveSettings(); }
   saveSession(cur, 0); buzz([30, 50, 30]);
+  if (S.reloadAfter) { S.reloadAfter = false; setTimeout(() => { if (!S.cur) loadAll().then(emit); }, 1500); }
   S.sheet = {mode:'session', sid:cur.id, fresh:true}; S.focus = false; emit();
 }
 export async function cancelSession() {
@@ -544,7 +546,8 @@ async function loadAll() {
   S.nutrition = ns.docs.map(d => d.data()).filter(n => n && n.date && num(n.protein) != null).sort((a, b) => a.date.localeCompare(b.date));
 }
 export async function boot() {
-  S.db = await openStorage();
+  const raw = await openStorage();
+  S.db = raw ? wrapForSync(raw) : null;
   if (!S.db) { S.loaded = true; setStatus('이 브라우저에선 기록을 저장할 수 없어요. Chrome이나 삼성 인터넷으로 열어 주세요.', true); return; }
   try {
     await loadAll();
@@ -556,5 +559,14 @@ export async function boot() {
   if (!S.settings.onboarded && !S.sessions.length) { S.onbStep = 0; S.sheet = {mode:'onb'}; }
   emit();
   askPersist().then(v => { S.persisted = v; emit(); });
+  initSync(raw, {
+    isActive:() => S.cur?.id || null,
+    onStatus:st => { S.sync = st; emit(); },
+    onRemote:async () => { if (S.cur) { S.reloadAfter = true; return; } await loadAll(); emit(); }
+  });
 }
+/* ───────── GitHub 동기화 (설정 화면에서 사용) ───────── */
+export async function connectSync(token, repo) { await syncConnect(token, repo); toast.success('연결했어요. 기록이 저장소에 올라갔어요'); }
+export async function disconnectSync() { await syncDisconnect(); toast('동기화 연결을 끊었어요. 기록은 폰에 그대로 있어요'); }
+export const syncNowFn = () => syncNow();
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (S.cur) keepAwake(true); emit(); } });

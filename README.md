@@ -7,6 +7,17 @@
 - 백업: 설정 → 백업 파일 보내기(카톡 나에게·드라이브). 복원: 설정 → 백업에서 복원.
 - AI 코칭: 앱에 AI는 없습니다. "Claude에게 코칭 받기"를 누르면 기록이 정리된 글이 복사되고, Claude 채팅에 붙여 넣으면 됩니다.
 
+## 쓰는 오픈소스
+
+- 화면: React 18 + Tailwind CSS 3, 글꼴 Pretendard
+- 컴포넌트: Radix UI(스위치·세그먼트 선택·접는 카드, shadcn/ui 방식), vaul(끌어내리는 시트), sonner(알림)
+- 움직임: Motion(구 Framer Motion), NumberFlow(굴러가는 숫자), canvas-confetti
+- 아이콘: Lucide · 그래프: Recharts · 설치형 앱: vite-plugin-pwa(Workbox)
+
+## 글자 체계
+
+`src/index.css`의 다섯 가지만 씁니다: `t-h1`(26 화면 제목), `t-h2`(19 카드 제목), `t-b1`(16 굵게, 항목 이름), `t-b2`(15 설명), `t-cap`(13 회색 라벨). 숫자는 `.num`.
+
 ## 개발
 
 ```

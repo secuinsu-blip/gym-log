@@ -1,5 +1,5 @@
 import React, { useEffect, useSyncExternalStore, useRef, lazy, Suspense } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Toaster } from 'sonner';
 import confetti from 'canvas-confetti';
 import { S, subscribe, getVersion, boot, emit, reduceMotion } from './lib/core.js';
@@ -35,7 +35,7 @@ export default function App() {
   const ctaPad = s.view === 'today' && !s.cur && s.loaded;
   return <>
     <div className={cn('max-w-[560px] mx-auto px-4 pt-4', ctaPad ? 'pb-[190px]' : s.timer.running ? 'pb-[230px]' : 'pb-[120px]')}>
-      {s.status.text && <div role="status" className={cn('text-[13px] rounded-xl px-3 py-2 mb-3', s.status.warn ? 'bg-warnSoft text-warn' : 'bg-card2 text-mute')}>{s.status.text}</div>}
+      {s.status.text && <div role="status" className={cn('text-[14px] rounded-xl px-3 py-2.5 mb-3', s.status.warn ? 'bg-warnSoft text-warn' : 'bg-card2 text-mute')}>{s.status.text}</div>}
       <motion.main key={s.view} initial={reduceMotion ? false : {opacity:0, x:dir * 18}} animate={{opacity:1, x:0}} transition={{duration:.18, ease:'easeOut'}}>
         <Suspense fallback={<div className="skel h-[300px]" />}><Screen /></Suspense>
       </motion.main>
@@ -44,10 +44,10 @@ export default function App() {
     <TimerBar />
     <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-line pb-[env(safe-area-inset-bottom)] bg-card">
       {VIEWS.map(([k, l]) => <a key={k} href={'#' + k} aria-current={s.view === k ? 'page' : undefined}
-        className={cn('relative flex-1 max-w-[140px] flex flex-col items-center gap-0.5 pt-2 pb-2 min-h-[56px] text-xs font-semibold no-underline', s.view === k ? 'text-ink' : 'text-[#b0b8c1]')}>
+        className={cn('relative flex-1 max-w-[140px] flex flex-col items-center gap-0.5 pt-2 pb-2 min-h-[56px] text-[12px] font-semibold no-underline', s.view === k ? 'text-ink' : 'text-[#b0b8c1]')}>
         <Icon name={k} />{l}</a>)}
     </nav>
     <SheetHost />
-    <Toaster position="top-center" theme="light" toastOptions={{style:{background:'var(--ink)', color:'var(--bg)', border:'none', fontWeight:600, fontFamily:'inherit'}, classNames:{success:'!bg-[var(--ink)] !text-white', actionButton:'!bg-[var(--blue)] !text-white !font-semibold'}}} />
+    <Toaster position="bottom-center" offset={{bottom:"calc(150px + env(safe-area-inset-bottom))"}} mobileOffset={{bottom:"calc(150px + env(safe-area-inset-bottom))"}} theme="light" toastOptions={{style:{background:'var(--ink)', color:'var(--bg)', border:'none', fontWeight:600, fontFamily:'inherit'}, classNames:{success:'!bg-[var(--ink)] !text-white', actionButton:'!bg-[var(--blue)] !text-white !font-semibold'}}} />
   </>;
 }

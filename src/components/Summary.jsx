@@ -1,9 +1,9 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import * as C from '../lib/core.js';
 import { EX, S } from '../lib/core.js';
-import { Button, Icon } from './ui.jsx';
+import { Rolling, Button, Icon } from './ui.jsx';
 
 import { PART_COLOR } from '../lib/colors.js';
 const compare = kg => kg >= 1500 ? `자동차 ${(kg / 1500).toFixed(1)}대` : kg >= 300 ? `그랜드 피아노 ${(kg / 300).toFixed(1)}대` : `쌀 20kg ${Math.round(kg / 20)}포대`;
@@ -35,13 +35,14 @@ export default function Summary({s}) {
   const st = C.stats(s), prsSet = C.prsIn(s), ps = parts(s);
   const prs = s.exercises.flatMap(x => x.sets.filter(t => prsSet.has(t)).map(t => `${EX[x.id].name} ${C.wTxt(x.id, x.unit, t.w)}×${t.r}`));
   return <section className="rounded-[20px] p-[18px] mb-3 bg-blue text-white relative overflow-hidden">
-    <span className="text-[13px] opacity-70">오늘 들어 올린 무게</span>
-    <motion.div initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} className="num text-[54px] leading-none mt-1">{st.volume.toLocaleString()}<span className="text-[26px] ml-1">kg</span></motion.div>
+    <span className="text-[13px] font-medium opacity-75">오늘 들어 올린 무게</span>
+    <motion.div initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} className="num text-[44px] leading-none mt-1.5"><Rolling value={st.volume} /><span className="text-[22px] ml-1">kg</span></motion.div>
     <div className="text-[15px] font-semibold mt-1 opacity-90">= {compare(st.volume)}</div>
-    <div className="grid grid-cols-[1.7fr_1fr_1fr_1fr] gap-2 mt-4">{[[C.hm(s.startedAt) + '~' + C.hm(s.endedAt), '시간'], [C.mins(s.durationSec), '운동 시간'], [st.sets, '세트'], [prs.length, '신기록']].map(([v, l]) =>
-      <div key={l}><div className="num text-[17px] leading-tight whitespace-nowrap">{v}</div><div className="text-[11.5px] opacity-70">{l}</div></div>)}</div>
-    {ps.length > 0 && <div className="flex h-7 rounded-lg overflow-hidden mt-4 bg-white p-[3px] gap-[2px]">{ps.map(o => <motion.div key={o.p} initial={{width:0}} animate={{width:o.pct + '%'}} style={{background:PART_COLOR[o.p]}} className="grid place-items-center text-[11px] font-bold text-white overflow-hidden whitespace-nowrap">{o.pct >= 14 ? `${o.p} ${o.pct}%` : ''}</motion.div>)}</div>}
-    {prs.length > 0 && <div className="mt-3 text-[13px] flex items-start gap-1.5" style={{color:'#ffe58a'}}><Icon name="trophy" className="w-4 h-4 flex-none mt-0.5" /><span>{prs.join(' · ')}</span></div>}
+    <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/20">{[[C.mins(s.durationSec), `${C.hm(s.startedAt)}~${C.hm(s.endedAt)}`], [st.sets + '세트', '완료'], [prs.length + '개', '신기록']].map(([v, l]) =>
+      <div key={l}><div className="num text-[18px] leading-tight whitespace-nowrap">{v}</div><div className="text-[12px] font-medium opacity-75 mt-0.5">{l}</div></div>)}</div>
+    {ps.length > 0 && <><div className="flex h-2.5 rounded-full overflow-hidden mt-4 bg-white/20 gap-[2px]">{ps.map(o => <motion.div key={o.p} initial={{width:0}} animate={{width:o.pct + '%'}} style={{background:o.p === '가슴' ? '#fff' : PART_COLOR[o.p]}} />)}</div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">{ps.map(o => <span key={o.p} className="flex items-center gap-1.5 text-[12px] font-medium opacity-90"><i className="w-2 h-2 rounded-full" style={{background:o.p === '가슴' ? '#fff' : PART_COLOR[o.p]}} />{o.p} {o.pct}%</span>)}</div></>}
+    {prs.length > 0 && <div className="mt-3 text-[14px] font-medium flex items-start gap-1.5" style={{color:'#ffe58a'}}><Icon name="trophy" className="w-4 h-4 flex-none mt-0.5" /><span>{prs.join(' · ')}</span></div>}
     <Button size="sm" variant="soft" className="mt-3 !bg-white/15 !text-white" onClick={() => saveImage(s, st, prs, ps)}><Icon name="share" className="w-4 h-4" />이미지로 공유</Button>
   </section>;
 }

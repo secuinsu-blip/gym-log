@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../App.jsx';
 import { EX, nextSet, wTxt, addTimer, stopTimer, timerDone, pad, reduceMotion } from '../lib/core.js';
 import { cn } from './ui.jsx';
@@ -21,15 +21,15 @@ export default function TimerBar() {
             <circle cx="32" cy="32" r={R} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth="6" />
             <circle cx="32" cy="32" r={R} fill="none" stroke={T.done ? '#fff' : '#4d94ff'} strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{transition:'stroke-dashoffset .2s linear'}} />
           </svg>
-          <span className="absolute inset-0 grid place-items-center num text-[19px]">{T.done ? 'GO' : `${Math.floor(left / 60)}:${pad(left % 60)}`}</span>
+          <span className="absolute inset-0 grid place-items-center num text-[17px]">{T.done ? 'GO' : `${Math.floor(left / 60)}:${pad(left % 60)}`}</span>
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-semibold">{T.done ? '휴식 끝! 다음 세트 시작' : '휴식 중'}</div>
-          {n && <div className="text-[13px] opacity-80 truncate">다음 · {EX[n.x.id].name} {n.j + 1}세트 {wTxt(n.x.id, n.x.unit, n.t.w)} × {n.t.r}</div>}
+          <div className="t-b1 !text-[15px]">{T.done ? '휴식 끝! 다음 세트 시작' : '휴식 중'}</div>
+          {n && <div className="text-[13px] opacity-75 truncate mt-0.5">다음 · {EX[n.x.id].name} {n.j + 1}세트 {wTxt(n.x.id, n.x.unit, n.t.w)} × {n.t.r}</div>}
         </div>
         <div className="flex flex-col gap-1">
-          <button className="text-[13px] font-semibold min-h-[34px] px-2 rounded-lg" style={{background:'color-mix(in srgb, currentColor 14%, transparent)'}} onClick={addTimer}>+30초</button>
-          <button className="text-[13px] font-semibold min-h-[34px] px-2" onClick={stopTimer}>닫기</button>
+          <button className="text-[14px] font-semibold min-h-[36px] px-2.5 rounded-lg" style={{background:'color-mix(in srgb, currentColor 14%, transparent)'}} onClick={addTimer}>+30초</button>
+          <button className="text-[14px] font-semibold min-h-[36px] px-2 opacity-80" onClick={stopTimer}>닫기</button>
         </div>
       </motion.div>
     </motion.div>}

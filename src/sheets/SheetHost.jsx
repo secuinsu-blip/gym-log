@@ -10,7 +10,7 @@ import Summary from '../components/Summary.jsx';
 const LOCKED = ['edit', 'routine', 'onb'];
 export default function SheetHost() {
   const s = useStore(), sh = s.sheet, open = !!sh, locked = sh && LOCKED.includes(sh.mode);
-  const body = !sh ? null : sh.mode === 'session' ? <SessionSheet /> : sh.mode === 'period' ? <PeriodSheet /> : sh.mode === 'guide' ? <GuideSheet /> : sh.mode === 'edit' ? <EditSheet /> : sh.mode === 'routine' ? <RoutineSheet /> : sh.mode === 'onb' ? <Onboarding /> : sh.mode === 'pick' ? <PickSheet /> : sh.mode === 'text' ? <TextSheet /> : null;
+  const body = !sh ? null : sh.mode === 'session' ? <SessionSheet /> : sh.mode === 'period' ? <PeriodSheet /> : sh.mode === 'guide' ? <GuideSheet /> : sh.mode === 'edit' ? <EditSheet /> : sh.mode === 'routine' ? <RoutineSheet /> : sh.mode === 'onb' ? <Onboarding /> : sh.mode === 'pick' ? <PickSheet /> : sh.mode === 'text' ? <TextSheet /> : sh.mode === 'alt' ? <AltSheet /> : null;
   return <Drawer.Root open={open} dismissible={!locked} onOpenChange={o => { if (!o) C.closeSheet(); }}>
     <Drawer.Portal>
       <Drawer.Overlay className="fixed inset-0 z-40 bg-black/55" />
@@ -50,7 +50,7 @@ function SessionSheet() {
       {r.coachNote && <p className="t-b2 mt-2">{r.coachNote}</p>}</div></Fold>}
     <section className="card mb-3"><div className="flex items-center justify-between mb-1"><h2 className="t-h2">세트 기록</h2><Button size="sm" variant="soft" onClick={() => C.openEdit(x)}>수정</Button></div>
       <div className="row-sep">{x.exercises.map((e, i) => <div key={i} className="flex justify-between items-center gap-3 py-2.5"><Pn title={EX[e.id].name} sub={`${EX[e.id].gear}${e.pain != null ? ` · 어깨 ${e.pain}` : ''}${e.pump ? ` · 펌핑 ${['', '약', '중', '강'][e.pump]}` : ''}`} />
-        <span className="flex flex-col items-end num text-[15px] whitespace-nowrap">{e.sets.map((t, j) => <span key={j} className={prs.has(t) ? 'text-gold' : ''}>{t.type === 'w' ? <small className="text-mute mr-1">W</small> : null}{t.w}{C.uL(e.id, e.unit)}×{t.r}{t.rir != null ? <small className="text-mute ml-1">여유{t.rir >= 3 ? '3+' : t.rir}</small> : null}</span>)}</span></div>)}</div></section>
+        <span className="flex flex-col items-end num text-[15px] whitespace-nowrap">{e.sets.map((t, j) => <span key={j} className={prs.has(t) ? 'text-gold' : ''}>{t.type === 'w' ? <small className="text-mute mr-1">W</small> : null}{t.w}{C.uL(e.id, e.unit)}×{t.r}{t.rir != null ? <small className="text-mute ml-1">{t.rir >= 3 ? '3+' : t.rir}남김</small> : null}</span>)}</span></div>)}</div></section>
     <div className="text-center"><Button variant="link" onClick={() => C.deleteSession(x)}>{s.delArmed === x.id ? '한 번 더 누르면 삭제돼요' : '이 기록 삭제'}</Button></div>
   </>;
 }
@@ -70,9 +70,25 @@ function PeriodSheet() {
     <section className="card mb-3"><h2 className="t-h2 mb-1">운동별 변화</h2><p className="t-cap">이번 주 최고 세트 vs 그 전 마지막 기록</p><div className="row-sep mt-1">{w.progress.map(o => <div key={o.id} className="flex items-center gap-3 py-2.5">
       <span className={cn('flex-none text-[12px] font-bold rounded-md px-2 py-0.5', VC[o.verdict])}>{VL[o.verdict]}</span>
       <Pn className="flex-1" title={EX[o.id].name} sub={`${o.was ? `${C.wTxt(o.id, o.unit, o.was.w)}×${o.was.r} → ` : ''}${C.wTxt(o.id, o.unit, o.now.w)}×${o.now.r}`} /></div>)}</div></section>
-    <div className="grid grid-cols-2 gap-2 mb-3"><K v={w.avgRir ?? '-'} l="세트 평균 여유(RIR)" /><K v={w.protAvg != null ? w.protAvg + 'g' : '-'} l={`단백질 평균 (${w.protDays}일 기록)`} /></div>
+    <div className="grid grid-cols-2 gap-2 mb-3"><K v={w.avgRir != null ? w.avgRir + '개' : '-'} l="세트마다 평균 남긴 횟수" /><K v={w.protAvg != null ? w.protAvg + 'g' : '-'} l={`단백질 평균 (${w.protDays}일 기록)`} /></div>
     <button onClick={() => C.copyForClaude('week', week)} className="w-full flex items-center gap-2.5 min-h-[52px] px-3.5 rounded-[12px] bg-blueSoft text-blueInk text-left mb-3">
       <Icon name="sparkle" className="w-5 h-5 flex-none" /><span className="flex-1 t-b1 !text-[15px] text-blueInk">Claude에게 주간 코칭 받기<small className="block t-cap !text-blueInk opacity-75 !font-normal">{week >= 4 ? '분할 루틴 전환 판단까지 요청해요' : '이번 주 기록 전체를 복사해요'}</small></span><Icon name="copy" className="w-[18px] h-[18px] flex-none" /></button>
+  </>;
+}
+
+function AltSheet() {
+  const s = useStore(), i = s.sheet.i, x = s.cur?.exercises[i];
+  if (!x) return <Top title="운동 중에만 바꿀 수 있어요" />;
+  const done = x.sets.filter(t => t.done).length, left = x.sets.length - done;
+  const list = C.altList(x.slot || x.id).filter(a => a !== x.id);
+  return <>
+    <Top title="대체 기구로 하기" sub={done ? `${EX[x.id].name} ${done}세트 완료 · 남은 ${left}세트를 고른 기구로 이어서 해요` : `${EX[x.id].name} 대신 할 기구를 골라요`} />
+    <section className="card !py-1 mb-3"><div className="row-sep">{list.map(a => { const t = C.targetFor(a, s.cur.week);
+      return <button key={a} onClick={() => { C.switchTo(i, a); C.closeSheet(); }} className="w-full flex items-center gap-3 py-3 text-left">
+        <img src={`img/${EX[a].mov}-1.jpg`} alt="" className="flex-none w-14 h-10 rounded-lg object-cover bg-line" loading="lazy" />
+        <Pn className="flex-1" title={EX[a].name} sub={`${EX[a].gear}${a === (x.slot || x.id) ? ' · 원래 기구' : ''}`} />
+        <span className="flex-none t-b1 num !text-[15px]">{C.wTxt(a, C.unitOf(a), t.w)}</span></button>; })}</div></section>
+    {!list.length && <p className="t-b2 text-center">이 종목은 등록된 대체 기구가 없어요.</p>}
   </>;
 }
 
@@ -108,7 +124,7 @@ function GuideSheet() {
     </motion.div>}</AnimatePresence>
     <section className="card mb-3"><h2 className="t-h2">이렇게 하세요</h2><ol className="list-decimal pl-5 text-[15px] leading-relaxed space-y-1.5 mt-2">{m.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>{m.caution && <Warn>{m.caution}</Warn>}
       {STRETCH_SAFE.has(e.mov) ? <Hint>늘어나는 구간(근육이 길어지는 쪽)은 2~3초 천천히, 가장 늘어난 지점에서 반동 없이 바로 올라와요. 긴 근육 길이에서의 훈련이 근비대에 유리하다는 연구(Wolf 2023)가 근거예요.</Hint> : STRETCH_NO.has(e.mov) ? <p className="t-b2">어깨 보호를 위해 이 동작은 깊게 늘리지 않아요. 편한 범위까지만.</p> : null}
-      <p className="t-b2">목표 여유 횟수 {C.rirTarget(id)}개 · 마지막 세트는 실패 직전까지</p><p className="t-b2">목표 {e.lo === e.hi ? e.hi : e.lo + '~' + e.hi}회 · 휴식 {e.rest}초 · 무게 간격 {e.step}kg</p></section>
+      <p className="t-b2">{e.lo === e.hi ? e.hi : e.lo + '~' + e.hi}회 · {C.rirTarget(id)}개 남기고 멈추기</p><p className="t-b2"> · 휴식 {e.rest}초 · 무게 간격 {e.step}kg</p></section>
     <section className="card mb-3"><h2 className="t-h2">내 기구 세팅</h2><MemoField id={id} />
       <div className="t-b2 mt-3 mb-1">무게 간격 (이 기구 한 칸)</div>
       <div className="flex gap-1.5 flex-wrap">{[1.25, 2.5, 5, 10].map(v => <button key={v} aria-pressed={C.stepOf(id, 'kg') === v} className="chip red" onClick={() => C.setStep(id, v)}>{v}kg</button>)}</div>
@@ -124,7 +140,7 @@ function GuideSheet() {
 const STRETCH_SAFE = new Set(['legpress', 'pulldown', 'highrow', 'legcurl', 'legext', 'hack', 'chin', 'row', 'seatedrow', 'tbar', 'curl', 'cablecurl', 'tri', 'pushdown', 'latcable', 'latdb', 'abcrunch', 'cablecrunch']);
 const STRETCH_NO = new Set(['chestpress', 'incline', 'fly', 'crossover']);
 
-const MOV_NAME = {chestpress:'체스트 프레스', incline:'인클라인 프레스', fly:'펙덱 플라이', crossover:'케이블 크로스오버', pulldown:'랫풀다운', highrow:'하이로우', chin:'어시스트 친업', row:'머신 로우', seatedrow:'시티드 로우', tbar:'티바로우', legpress:'레그프레스', hack:'핵·브이 스쿼트', legcurl:'레그컬', legext:'레그 익스텐션', latcable:'레터럴 레이즈 (케이블)', latdb:'레터럴 레이즈 (덤벨)', reardelt:'리어델트 (머신)', cablerear:'리어델트 (케이블)', facepull:'페이스풀', abcrunch:'업도미널 (머신)', cablecrunch:'케이블 크런치', curl:'바이셉 컬 (머신)', cablecurl:'케이블 컬', tri:'트라이셉스 (머신)', pushdown:'케이블 푸시다운'};
+const MOV_NAME = {shoulderpress:'숄더 프레스', chestpress:'체스트 프레스', incline:'인클라인 프레스', fly:'펙덱 플라이', crossover:'케이블 크로스오버', pulldown:'랫풀다운', highrow:'하이로우', chin:'어시스트 친업', row:'머신 로우', seatedrow:'시티드 로우', tbar:'티바로우', legpress:'레그프레스', hack:'핵·브이 스쿼트', legcurl:'레그컬', legext:'레그 익스텐션', latcable:'레터럴 레이즈 (케이블)', latdb:'레터럴 레이즈 (덤벨)', reardelt:'리어델트 (머신)', cablerear:'리어델트 (케이블)', facepull:'페이스풀', abcrunch:'업도미널 (머신)', cablecrunch:'케이블 크런치', curl:'바이셉 컬 (머신)', cablecurl:'케이블 컬', tri:'트라이셉스 (머신)', pushdown:'케이블 푸시다운'};
 const PART_ORDER = ['가슴', '등', '어깨', '하체', '팔', '코어'];
 function PickSheet() {
   const s = useStore(), [part, setPart] = React.useState(null), [mov, setMov] = React.useState(null);

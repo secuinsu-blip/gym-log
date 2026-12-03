@@ -11,10 +11,11 @@ const EX = {
   ab:{name:'업도미널',gear:'Life Fitness Optima',lo:15,hi:15,rest:90,step:5,start:15,part:'코어',mov:'abcrunch',alts:['ab_cable']},
   hack:{name:'핵스쿼트',gear:'Flex Fitness (OG)',lo:10,hi:12,rest:120,step:5,start:0,part:'하체',mov:'hack',alts:['hack_usp','hack_v','lp']},
   inc:{name:'인클라인 프레스',gear:'Hammer Strength MTS',lo:10,hi:12,rest:120,step:5,start:15,part:'가슴',mov:'incline',alts:['inc_imp','inc_pl','inc_usp']},
-  chin:{name:'어시스트 친업',gear:'HOIST ROC-IT 어시스트 친딥',lo:6,hi:10,rest:120,step:5,start:45,part:'등',assist:true,mov:'chin',alts:['pd','pd_usp']},
+  chin:{name:'어시스트 친업',gear:'HOIST ROC-IT 어시스트 친딥',lo:6,hi:10,rest:120,step:5,start:45,part:'등',assist:true,mov:'chin',alts:['pd_flex','pd','pd_usp']},
   row:{name:'DY 로우',gear:'Hammer Strength MTS',lo:10,hi:12,rest:120,step:5,start:20,part:'등',mov:'row',alts:['row_opt','row_usp','row_tbar','row_mid','pd_hr']},
   fly:{name:'펙덱 플라이',gear:'Star Trac Inspiration 펙덱 리어델트 X2',lo:12,hi:15,rest:90,step:5,start:15,part:'가슴',mov:'fly',alts:['fly_cross']},
   curl:{name:'바이셉 컬',gear:'Life Fitness Optima',lo:12,hi:12,rest:90,step:2.5,start:10,part:'팔',mov:'curl',alts:['curl_mts','curl_usp','curl_cable']},
+  sp:{name:'숄더 프레스',gear:'Star Trac Inspiration',lo:10,hi:12,rest:120,step:5,start:20,part:'어깨',mov:'shoulderpress',alts:[]},
   tri:{name:'트라이셉스 익스텐션',gear:'Life Fitness Optima',lo:12,hi:12,rest:90,step:5,start:10,part:'팔',mov:'tri',alts:['tri_push']},
   /* 대체 기구 (base의 횟수·휴식을 따름) */
   lp_st:{base:'lp',name:'레그프레스',gear:'Star Trac Inspiration',start:30},
@@ -72,6 +73,7 @@ const MOV = {
   row:{steps:['가슴을 패드에 대고 앉아요.','손잡이를 잡고 팔꿈치를 뒤로 당겨 날개뼈를 모아요.','1초 멈췄다가 천천히 돌아와요.'],caution:'MTS는 한쪽씩도 돼요. 오른쪽이 불편하면 왼쪽과 비교해 보세요.'},
   seatedrow:{steps:['발판에 발을 대고 허리를 곧게 세워요.','손잡이를 배꼽 쪽으로 당기며 날개뼈를 모아요.','천천히 팔을 펴요.'],caution:'허리를 앞뒤로 흔들지 마세요.'},
   tbar:{steps:['가슴 패드에 엎드려요.','손잡이를 잡고 팔꿈치를 몸 쪽으로 당겨요.','천천히 내려요.'],caution:'허리를 꺾지 말고 가슴을 패드에 붙여요.'},
+  shoulderpress:{steps:['손잡이가 어깨 높이(귀 아래)에 오도록 의자를 맞춰요.','등을 등판에 붙이고, 손바닥이 마주 보는 손잡이가 있으면 그쪽을 잡아요.','숨을 내쉬며 위로 밀되, 팔꿈치를 끝까지 잠그지 말고 천천히 내려요.'],caution:'오른쪽 어깨가 찌릿하면 끝까지 올리지 말고 이마 높이까지만 밀어요. 통증이 계속되면 이 종목은 빼고 레터럴 레이즈로 대신해요.'},
   fly:{steps:['손잡이가 가슴 높이에 오도록 의자를 맞춰요.','팔꿈치를 살짝 굽힌 채 앞으로 모아 가슴을 쥐어짜요.','천천히 벌리며 돌아와요.'],caution:'팔이 몸통 뒤로 넘어가지 않게 범위를 줄여요.'},
   crossover:{steps:['케이블을 가장 낮은 칸에 걸고 가운데 서요.','아래에서 위로, 가슴 앞에서 양손을 모아요.','천천히 돌아와요.'],caution:'팔꿈치는 살짝 굽힌 채 고정.'},
   curl:{steps:['팔꿈치를 패드 끝, 회전축에 맞춰요.','손목을 고정한 채 손잡이를 당겨 올려요.','천천히 내려요.'],caution:'몸을 뒤로 젖혀 반동 쓰지 않기.'},
@@ -85,7 +87,7 @@ const DEFAULT_ROUTINE = {days:[
   {key:'B', name:'전신 B', items:[...T(['hack','inc','chin','lat'], 1), ...T(['row','fly','curl','tri'], 2), ...T(['cp','rd','ab'], 3)]}]};
 const COURSES = [{min:40, tier:1, name:'핵심'}, {min:60, tier:2, name:'기본'}, {min:80, tier:3, name:'집중'}];
 const tierOf = c => (COURSES.find(o => o.min === c) || COURSES[1]).tier;
-const COMPOUND = new Set(['lp','cp','pd','hack','inc','chin','row']);
+const COMPOUND = new Set(['lp','cp','pd','hack','inc','chin','row','sp']);
 const PRIORITY = new Set(['lat','cp','inc']);
 function plan(id, week) {
   const e = EX[id], b = baseOf(id);

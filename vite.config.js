@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',            // 운동 중 갑자기 새로고침되지 않도록, 업데이트는 사용자가 누를 때만
       injectRegister: false,
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'img/*.jpg'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'img/*.jpg', 'sw-notify.js'],
       manifest: {
         name: '인수의 운동 기록', short_name: '운동 기록', lang: 'ko',
         description: '머신 위주 4주 전신 루틴 운동 기록',
@@ -27,7 +27,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,jpg,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
-        cleanupOutdatedCaches: true
+        cleanupOutdatedCaches: true,
+        importScripts: ['sw-notify.js']
       }
     })
   ]

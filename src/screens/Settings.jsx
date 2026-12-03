@@ -47,7 +47,8 @@ export default function Settings() {
     </section>
 
     <section className="card mb-3 !py-1 row-sep">
-      <Row title="휴식 끝 알림음" sub="타이머가 끝나면 소리와 진동"><Switch checked={st.sound} label="휴식 끝 알림음" onChange={v => { C.setSetting('sound', v); if (v) C.beep(); }} /></Row>
+      <Row title="휴식 알림음" sub="끝나기 10초 전, 끝날 때 소리와 진동"><Switch checked={st.sound} label="휴식 끝 알림음" onChange={v => { C.setSetting('sound', v); if (v) C.beep(); }} /></Row>
+      <Row title="상태창에 휴식 시간" sub={typeof Notification === 'undefined' ? '이 브라우저는 지원하지 않아요' : '휴식 중 남은 시간·끝 알림을 폰 상단에 표시'}><Switch checked={C.notifyOk()} label="상태창에 휴식 시간 표시" onChange={v => { if (v) C.askNotify(); else C.setSetting('restNotify', false); }} /></Row>
       <Row title="주간 목표" sub="연속 달성 기준"><div className="w-[150px] flex-none"><Seg label="주간 목표" value={st.weeklyGoal || 3} onChange={v => C.setSetting('weeklyGoal', v)} options={[3, 4].map(n => ({v:n, l:`주 ${n}회`}))} /></div></Row>
       <Row title="프로그램 시작일" sub="주차 계산 기준"><input type="date" className="field !w-[160px]" value={st.startDate || ''} onChange={e => { if (e.target.value) { C.setSetting('startDate', e.target.value); toast('시작일을 바꿨어요'); } }} aria-label="프로그램 시작일" /></Row>
     </section>
@@ -66,6 +67,6 @@ export default function Settings() {
     </section>
 
     <div className="text-center"><Button variant="link" onClick={() => { S.onbStep = 0; C.openSheet({mode:'onb'}); }}>사용 안내 다시 보기</Button></div>
-    <p className="t-b2 text-center">앱 v4.3 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
+    <p className="t-b2 text-center">앱 v4.5 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
   </>;
 }

@@ -6,6 +6,7 @@ import { EX, COURSES, S } from '../lib/core.js';
 import { Button, Icon, Chips, Seg, Fold, Pn, Warn, Hint, Stepper, MemoField, cn } from '../components/ui.jsx';
 import BodyMap from '../components/BodyMap.jsx';
 import { VolumeCard, ProteinCard } from '../components/Cards.jsx';
+import { RestPill } from '../components/FocusMode.jsx';
 
 export default function Today() { const s = useStore(); return s.cur ? <Active /> : <Idle />; }
 
@@ -101,7 +102,7 @@ function Active() {
       <div className="h-1.5 rounded-full bg-card2 overflow-hidden mt-3"><motion.i className="block h-full bg-blue rounded-full" animate={{width:(st.total ? st.sets / st.total * 100 : 0) + '%'}} transition={{type:'spring', stiffness:200, damping:30}} /></div>
     </div>
     <div className="flex items-center justify-between gap-3 mb-3 px-1"><span className="t-b2">{rem ? `약 ${Math.max(1, Math.round(rem / 60))}분 남음 · ${C.pad(endAt.getHours())}:${C.pad(endAt.getMinutes())} 종료 예상` : '모든 세트 완료'}</span>
-      <Button size="sm" variant="blue" className="flex-none" onClick={() => { S.focus = true; C.emit(); }}>한 세트씩 보기</Button></div>
+      <span className="flex gap-2 flex-none"><RestPill onClick={() => { if (!S.timer.running) C.restNow(); }} /><Button size="sm" variant="blue" onClick={() => { S.focus = true; C.emit(); }}>한 세트씩 보기</Button></span></div>
     <LayoutGroup>
       {cur.exercises.map((x, i) => <ExCard key={i + x.id} x={x} i={i} isCur={nx?.x === x} prs={prs} />)}
       <motion.div layout>
@@ -149,7 +150,7 @@ function ExCard({x, i, isCur, prs}) {
     </div>
     {x.slot && x.slot !== x.id && <div className="t-cap !text-warn !font-semibold mt-1">대체 기구 · 원래 {EX[x.slot].name}</div>}
     <div className="mt-3 rounded-[14px] bg-card2 px-4 py-3">
-      <div className="flex items-baseline justify-between gap-2"><span className="t-cap">오늘 목표</span><span className="t-cap">여유 {C.rirTarget(x.id)}개 남기기</span></div>
+      <div className="flex items-baseline justify-between gap-2"><span className="t-cap">오늘 목표</span><span className="t-cap">{C.rirTarget(x.id)}개 남기고 멈추기</span></div>
       <div className="t-b1 num !text-[18px] mt-0.5">{C.wTxt(x.id, x.unit, x.target.w)} × {x.lo === x.hi ? x.hi : x.lo + '~' + x.hi}회</div>
       <div className="t-cap mt-0.5">{x.target.why} · {C.prevTxt(x.id, x.unit, S.cur.startedAt)}</div>
     </div>
@@ -160,7 +161,7 @@ function ExCard({x, i, isCur, prs}) {
       <TextBtn aria-expanded={s.openAlt.has(i)} onClick={() => C.exAction(i, 'alts')}>{s.openAlt.has(i) ? '대체 기구 닫기' : '기구가 사용 중이에요'}</TextBtn></div>}
     <AnimatePresence initial={false}>{s.openAlt.has(i) && !anyOk && <motion.div initial={{height:0, opacity:0}} animate={{height:'auto', opacity:1}} exit={{height:0, opacity:0}} className="overflow-hidden">
       <div className="row-sep mb-1">{C.altList(x.slot || x.id).filter(a => a !== x.id).map(a =>
-        <button key={a} onClick={() => C.exAction(i, 'swap', a)} className="w-full flex items-center gap-3 py-2.5 text-left">
+        <button key={a} onClick={() => C.switchTo(i, a)} className="w-full flex items-center gap-3 py-2.5 text-left">
           <img src={`img/${EX[a].mov}-1.jpg`} alt="" className="flex-none w-12 h-9 rounded-lg object-cover bg-line" loading="lazy" />
           <Pn className="flex-1" title={EX[a].name} sub={EX[a].gear} /><span className="flex-none t-cap !text-blue !font-semibold">{a === (x.slot || x.id) ? '원래 기구' : '바꾸기'}</span></button>)}</div>
     </motion.div>}</AnimatePresence>
@@ -173,9 +174,9 @@ function ExCard({x, i, isCur, prs}) {
         className={cn('h-[50px] rounded-[14px] grid place-items-center transition-colors', t.done ? 'bg-blue text-white' : 'bg-card2 text-[#b0b8c1]')}>
         <motion.span key={String(t.done)} initial={t.done && !C.reduceMotion ? {scale:.3, rotate:-20} : false} animate={{scale:1, rotate:0}} transition={{type:'spring', stiffness:700, damping:15}}><Icon name="check" /></motion.span>
       </motion.button>
-      {!t.done && !t.type && (() => { const pv = C.prevSet(x.id, x.unit, x.sets.slice(0, j).filter(q => !q.type).length, S.cur.startedAt); return pv ? <span className="col-start-2 col-span-3 t-cap -mt-1">지난번 {C.wTxt(x.id, x.unit, pv.w)} × {pv.r}회{pv.rir != null ? ` · 여유 ${pv.rir >= 3 ? '3+' : pv.rir}` : ''}</span> : null; })()}
+      {!t.done && !t.type && (() => { const pv = C.prevSet(x.id, x.unit, x.sets.slice(0, j).filter(q => !q.type).length, S.cur.startedAt); return pv ? <span className="col-start-2 col-span-3 t-cap -mt-1">지난번 {C.wTxt(x.id, x.unit, pv.w)} × {pv.r}회{pv.rir != null ? ` · ${pv.rir >= 3 ? '3개 넘게' : pv.rir + '개'} 남김` : ''}</span> : null; })()}
       {t.done && <div className="col-start-2 col-span-3"><div className="t-cap mb-1">{prs.has(t) ? <b className="text-gold">신기록! </b> : null}몇 개 더 할 수 있었어요?</div>
-        <Seg label={`${j + 1}세트 여유 횟수`} value={t.rir ?? -1} onChange={v => C.setRir(i, j, v)} options={[0, 1, 2, 3].map(v => ({v, l:v === 3 ? '3+' : String(v)}))} /></div>}
+        <Seg label={`${j + 1}세트 남긴 횟수`} value={t.rir ?? -1} onChange={v => C.setRir(i, j, v)} options={[0, 1, 2, 3].map(v => ({v, l:v === 3 ? '3+' : String(v)}))} /></div>}
     </div>)}
     <div className="flex items-center gap-4 mt-1">
       <TextBtn onClick={() => C.exAction(i, 'add')}>+ 세트</TextBtn>

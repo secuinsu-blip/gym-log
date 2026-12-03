@@ -130,7 +130,7 @@ export function targetFor(id, week) {
   const hit = done.length >= L.x.sets.filter(t => !t.type).length && done.every(t => t.r >= L.x.hi);
   if (L.x.pain >= 2) return {w:down, reps:p.hi, why:'지난번 어깨 통증 → 한 칸 낮춤'};
   if (hit) return {w:up, reps:p.hi, why:`목표 횟수 달성 → 한 칸 ${e.assist ? '낮춤' : '올림'}`};
-  if (avgRir != null && avgRir >= 3 && done.every(t => t.r >= L.x.lo)) return {w:up, reps:p.hi, why:'여유가 많았음(RIR 3+) → 한 칸 올림'};
+  if (avgRir != null && avgRir >= 3 && done.every(t => t.r >= L.x.lo)) return {w:up, reps:p.hi, why:'지난번 3개 넘게 남음 → 한 칸 올림'};
   if (lastT?.rir === 0 && lastT.r < L.x.lo) return {w:down, reps:p.hi, why:'목표 횟수에 못 미침 → 한 칸 낮춤'};
   return {w:w0, reps:p.hi, why:'지난번 무게 유지 · 횟수 늘리기'};
 }
@@ -200,8 +200,8 @@ export function weekSummary(week) {
   else notes.push({tone:'good', text:`주 ${goal}회 목표를 채웠어요.`});
   VOL_PARTS.forEach(p => { const t = volTarget(p, week), n = parts[p]; if (n < t - 2) notes.push({tone:'warn', text:`${p} ${n}/${t}세트로 부족해요. ${p === '가슴' || p === '어깨' ? '목표 부위라 ' : ''}종목 추가나 세트 +1을 고려하세요.`}); });
   if (pains.length) notes.push({tone:'warn', text:`어깨 통증 2점 이상이 ${pains.length}번 있었어요 (${[...new Set(pains.map(o => EX[o.id].name))].join(', ')}). 무게를 낮추거나 대체 기구로 바꾸세요. 계속되면 진료를 받아 보세요.`});
-  if (avgRir != null && avgRir >= 2.8) notes.push({tone:'info', text:`세트당 평균 여유가 ${avgRir}개예요. 실패에 더 가깝게(1~2개 남기고) 하면 근성장에 유리해요.`});
-  if (avgRir != null && avgRir < 0.8) notes.push({tone:'info', text:`평균 여유가 ${avgRir}개로 매번 한계까지 갔어요. 1~2개 남겨도 효과는 비슷하고 회복이 빨라요.`});
+  if (avgRir != null && avgRir >= 2.8) notes.push({tone:'info', text:`세트마다 평균 ${avgRir}개를 남겼어요. 1~2개만 남기고 멈추면 근성장에 더 유리해요.`});
+  if (avgRir != null && avgRir < 0.8) notes.push({tone:'info', text:`평균 ${avgRir}개만 남겨서 거의 매번 한계까지 갔어요. 1~2개 남겨도 효과는 비슷하고 회복이 빨라요.`});
   const stuck = progress.filter(o => o.verdict === 'flat' || o.verdict === 'down');
   if (stuck.length >= 3) notes.push({tone:'info', text:`${stuck.slice(0, 3).map(o => EX[o.id].name).join(', ')} 등이 제자리예요. 횟수를 먼저 늘리고, 상단 횟수를 채우면 무게를 올리세요.`});
   if (protAvg != null && protAvg < proteinTarget() * .8) notes.push({tone:'info', text:`단백질 평균 ${protAvg}g으로 목표 ${proteinTarget()}g보다 적어요.`});
@@ -266,7 +266,7 @@ export function applyAdj(items, week) {
     if (a && !used.has(part)) { used.add(part); const sets = Math.max(1, Math.min(6, p.sets + a)); return {...it, _p:{...p, sets}, _adj:sets - p.sets}; }
     return {...it, _p:p, _adj:0}; });
 }
-export const COMPOUND_IDS = id => ['lp', 'cp', 'pd', 'hack', 'inc', 'chin', 'row'].includes(EX[id].base || id);
+export const COMPOUND_IDS = id => ['lp', 'cp', 'pd', 'hack', 'inc', 'chin', 'row', 'sp'].includes(EX[id].base || id);
 export const nextSet = () => { for (const x of S.cur?.exercises || []) { if (x.skipped) continue; const j = x.sets.findIndex(t => !t.done); if (j >= 0) return {x, j, t:x.sets[j]}; } return null; };
 const touch = () => { S.finishArmed = false; saveSession(S.cur); emit(); };
 export function adjust(i, j, field, delta) { const x = S.cur.exercises[i], t = x.sets[j]; if (field === 'w') t.w = Math.max(0, +(t.w + delta * stepOf(x.id, x.unit)).toFixed(2)); else t.r = Math.max(0, t.r + delta); S.finishArmed = false; emit(); }
@@ -302,6 +302,19 @@ export function toggleSet(i, j) {
   if (nextSet()) startTimer(EX[x.id].rest); else stopTimer();
   if (finishedEx) { S.expanded.delete(i); S.scrollTick++; if (!nextSet() && !S.focus) toast('모든 세트 완료! 아래에서 운동 완료를 눌러 주세요'); }
   touch();
+}
+/* 대체 기구로 바꾸기: 아직 시작 전이면 그대로 교체, 이미 몇 세트 했으면 남은 세트만 새 기구로 이어서 */
+export function switchTo(i, nid) {
+  const x = S.cur.exercises[i]; if (!EX[nid] || nid === x.id) return;
+  const done = x.sets.filter(t => t.done);
+  if (!done.length) { exAction(i, 'swap', nid); toast(`${EX[nid].name}(으)로 바꿨어요`); return; }
+  const left = x.sets.length - done.length; if (!left) return;
+  x.sets = done;
+  const p = plan(nid, Math.min(S.cur.week, 4)), t = targetFor(nid, S.cur.week), unit = unitOf(nid);
+  S.cur.exercises.splice(i + 1, 0, {id:nid, slot:x.slot || x.id, unit, lo:p.lo, hi:p.hi, target:{w:t.w, reps:t.reps, why:t.why}, pain:null, added:true,
+    sets:Array.from({length:left}, (_, j) => ({w:t.w, r:prefillR(nid, unit, j, p), done:false, doneAt:null, gapSec:null, tip:null}))});
+  S.expanded = new Set(); S.openAlt = new Set();
+  toast(`남은 ${left}세트는 ${EX[nid].name}(으)로 이어서 해요`); touch();
 }
 export function exAction(i, a, arg) {
   const x = S.cur.exercises[i];
@@ -358,11 +371,58 @@ let wl = null;
 export async function keepAwake(on) { try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } if (!on && wl) { await wl.release(); wl = null; } } catch (e) { wl = null; } }
 let actx = null;
 if (typeof document !== 'undefined') document.addEventListener('click', () => { try { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); } if (actx?.state === 'suspended') actx.resume(); } catch (e) {} }, true);
-export function beep() { if (!actx || !S.settings.sound) return; try { [0, .28, .56].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + d; o.frequency.value = i === 2 ? 1175 : 880; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.3, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .2); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .22); }); } catch (e) {} }
-export function startTimer(sec) { S.timer = {...S.timer, end:Date.now() + sec * 1000, total:sec, running:true, done:false}; emit(); }
-export function stopTimer() { S.timer = {...S.timer, running:false, done:false}; emit(); }
-export function addTimer() { if (S.timer.running && !S.timer.done) { S.timer.end += 30000; S.timer.total += 30; emit(); } else startTimer(30); }
-export function timerDone() { if (!S.timer.running || S.timer.done) return; S.timer.done = true; beep(); buzz([200, 100, 200]); emit(); setTimeout(() => { if (S.timer.done) stopTimer(); }, 8000); }
+export function beep(kind = 'end') { if (!actx || !S.settings.sound) return; try { const seq = kind === 'warn' ? [[0, 660]] : [[0, 880], [.28, 880], [.56, 1175]]; seq.forEach(([d, f]) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + d; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(kind === 'warn' ? .22 : .3, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + (kind === 'warn' ? .15 : .2)); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .25); }); } catch (e) {} }
+
+/* ───────── 휴식 타이머 ─────────
+   마감 시각(end)만 저장하고 0.25초마다 확인합니다. 화면(집중 모드·하단 바)이 없어도 여기서 알림이 울립니다.
+   10초 전: 짧은 소리 + 진동 / 끝: 소리 3번 + 긴 진동 / 폰 상태창: 남은 시간 알림(설정에서 켜기) */
+let tick = null, lastNote = 0;
+const nextTxt = () => { const n = S.cur ? nextSet() : null; return n ? `다음 · ${EX[n.x.id].name} ${n.j + 1}세트 ${wTxt(n.x.id, n.x.unit, n.t.w)} × ${n.t.r}회` : ''; };
+const swReg = () => ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistration().catch(() => null) : Promise.resolve(null);
+export const notifyOk = () => typeof Notification !== 'undefined' && Notification.permission === 'granted' && S.settings.restNotify !== false;
+async function restNote(kind) {
+  if (!notifyOk()) return;
+  const reg = await swReg(); if (!reg?.showNotification) return;
+  const T = S.timer, left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000)), endAt = new Date(T.end);
+  const title = kind === 'done' ? '휴식 끝! 다음 세트 시작하세요' : kind === 'warn' ? `10초 남았어요 · ${pad(endAt.getHours())}:${pad(endAt.getMinutes())}:${pad(endAt.getSeconds())}` : `휴식 중 · ${Math.floor(left / 60)}:${pad(left % 60)} 남음`;
+  try {
+    await reg.showNotification(title, {tag:'rest', body:nextTxt() || (kind === 'done' ? '운동을 이어가요' : `${pad(endAt.getHours())}:${pad(endAt.getMinutes())}:${pad(endAt.getSeconds())}에 끝나요`),
+      icon:'icon-192.png', badge:'favicon.png', timestamp:T.end, renotify:kind !== 'tick', silent:kind === 'tick', requireInteraction:kind !== 'done',
+      vibrate:kind === 'done' ? [200, 100, 200] : kind === 'warn' ? [80] : undefined, data:{url:location.href}});
+  } catch (e) {}
+}
+async function closeNote() { const reg = await swReg(); try { (await reg?.getNotifications({tag:'rest'}))?.forEach(n => n.close()); } catch (e) {} }
+function loop() {
+  const T = S.timer; if (!T.running) { clearInterval(tick); tick = null; return; }
+  if (T.done) return;
+  const left = (T.end - Date.now()) / 1000;
+  if (left <= 0) return timerDone();
+  if (left <= 10 && !T.warned) { T.warned = true; beep('warn'); buzz(80); restNote('warn'); emit(); }
+  else if (Date.now() - lastNote > 5000 && left > 10) { lastNote = Date.now(); restNote('tick'); }
+}
+export async function askNotify() {
+  if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return false; }
+  let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) {} }
+  if (p === 'granted') { S.settings.restNotify = true; saveSettings(); emit(); return true; }
+  toast('알림이 꺼져 있어요. 폰 설정 → 앱 → 알림에서 켜 주세요'); S.settings.restNotify = false; saveSettings(); emit(); return false;
+}
+export function startTimer(sec) {
+  S.timer = {...S.timer, end:Date.now() + sec * 1000, total:sec, running:true, done:false, warned:sec <= 10};
+  lastNote = 0; if (!tick) tick = setInterval(loop, 250);
+  if (S.settings.restNotify == null && typeof Notification !== 'undefined' && Notification.permission === 'default' && !S.askedNotify) { S.askedNotify = true; askNotify(); }
+  emit(); loop();
+}
+export function stopTimer() { S.timer = {...S.timer, running:false, done:false}; closeNote(); emit(); }
+export function addTimer(sec = 10) {
+  const T = S.timer;
+  if (T.running && !T.done) {
+    const left = (T.end - Date.now()) / 1000, nl = Math.max(5, left + sec);
+    T.end = Date.now() + nl * 1000; T.total = Math.max(T.total + sec, nl); if (nl > 10) T.warned = false; lastNote = 0; emit(); loop();
+  } else if (sec > 0) startTimer(sec);
+}
+/* 직접 휴식 시작: 방금 한(또는 다음) 종목의 권장 휴식으로 */
+export function restNow() { const n = nextSet(), x = n?.x || S.cur?.exercises.filter(e => e.sets.some(t => t.done)).pop(); startTimer(x ? EX[x.id].rest : 90); }
+export function timerDone() { if (!S.timer.running || S.timer.done) return; S.timer.done = true; beep('end'); buzz([300, 120, 300, 120, 300]); restNote('done'); emit(); setTimeout(() => { if (S.timer.done) { S.timer = {...S.timer, running:false, done:false}; emit(); } }, 12000); }
 
 /* ───────── 시트·기록 관리 ───────── */
 export function openSheet(sheet) { S.sheet = sheet; S.delArmed = ''; emit(); }

@@ -16,6 +16,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       if (!S.cur) return ask();
       const iv = setInterval(() => { if (!S.cur) { clearInterval(iv); ask(); } }, 5000);
     },
-    onOfflineReady() { toast('이제 인터넷 없이도 열 수 있어요'); }
+    onOfflineReady() { toast('이제 인터넷 없이도 열 수 있어요'); },
+    onRegisteredSW(url, reg) {
+      if (!reg) return;
+      // 앱을 다시 볼 때마다(최대 10분에 한 번) 새 버전이 있는지 확인
+      let last = 0;
+      const check = () => { if (Date.now() - last > 6e5 && navigator.onLine) { last = Date.now(); reg.update().catch(() => {}); } };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 6e4);
+    }
   });
 }

@@ -66,6 +66,6 @@ export default function Settings() {
     </section>
 
     <div className="text-center"><Button variant="link" onClick={() => { S.onbStep = 0; C.openSheet({mode:'onb'}); }}>사용 안내 다시 보기</Button></div>
-    <p className="t-b2 text-center">앱 v4.1 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
+    <p className="t-b2 text-center">앱 v4.2 · 기록 형식 v{C.SCHEMA} · 운동 {C.doneSessions().length}회 · 체중 {s.body.length}회</p>
   </>;
 }

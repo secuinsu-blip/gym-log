@@ -14,6 +14,7 @@ function Idle() {
   if (!s.loaded) return <div className="space-y-3"><div className="skel h-[180px]" /><div className="skel h-[64px]" /><div className="skel h-[300px]" /></div>;
   const today = C.ymd(new Date()), week = C.progWeek(today), day = s.pickDay || C.nextDay(), D = C.dayOf(day), course = C.curCourse(week);
   const items = C.applyAdj(C.itemsFor(day, course), week), est = C.estMin(items, week);
+  const first = items[0];
   const st = C.streak(), n = C.thisWeekCount(), g = s.settings.weeklyGoal || 3, d = s.draft;
   const lastW = week - 1, showWeek = lastW >= 1 && C.doneSessions().some(x => x.week === lastW) && s.settings.seenSummary !== lastW;
   const sore = sorePartsList(), adj = Object.entries(s.settings.volAdj || {}).filter(([, v]) => v);
@@ -26,28 +27,26 @@ function Idle() {
 
     <section className="card mb-3">
       <div className="t-cap">{week}주차 · 오늘 할 운동</div>
-      <h1 className="text-[30px] leading-tight font-bold tracking-[-.04em] mt-1">{D.name}</h1>
+      <h1 className="text-[20px] leading-tight font-bold tracking-[-.04em] mt-1">{D.name}</h1>
       <div className="t-b2 mt-1">{items.length}종목 · 약 {est}분 · {course}분 코스</div>
-      <div className="flex items-center justify-between mt-4 pt-4 border-t border-line" aria-label={`이번 주 ${n}회, 목표 ${g}회`}>
-        <span className="t-b2">이번 주 <b className="text-ink font-semibold ml-1">{n}/{g}회</b>{st > 0 && <span className="text-blue font-semibold ml-2">{st}주 연속</span>}</span>
-        <span className="flex gap-1">{Array.from({length:Math.max(g, n)}, (_, i) => <motion.i key={i} initial={false} animate={{backgroundColor:i < n ? 'var(--blue)' : '#e5e8eb'}} className="w-5 h-[5px] rounded-full" />)}</span>
-      </div>
+      {first && <div className="mt-4 pt-4 border-t border-line">
+        <div className="t-cap">첫 운동</div>
+        <div className="t-b1 mt-1">{EX[first.id].name}</div>
+        <div className="t-b2">{C.wTxt(first.id, C.unitOf(first.id), C.targetFor(first.id, week).w)} · {first._p.lo === first._p.hi ? first._p.hi : first._p.lo + '~' + first._p.hi}회</div>
+      </div>}
     </section>
 
     {C.backupDue() && <Banner icon="share" tone="bg-warnSoft text-warn" title="기록 백업할 때예요" sub={C.backupAgeDays() == null ? '아직 백업한 적이 없어요' : `마지막 백업 ${C.backupAgeDays()}일 전`} cta="백업" onClick={() => C.exportBackup(true)} />}
     {showWeek && <Banner icon="report" tone="bg-blueSoft text-blue" title={`${lastW}주차 요약이 나왔어요`} sub="부위별 세트와 다음 주 할 일" onClick={() => { C.setSetting('seenSummary', lastW); C.openSheet({mode:'period', week:lastW}); }} />}
 
-    <Fold title="루틴·코스" right={`${D.name} · ${course}분`}>
+    <Fold title="시작 전 설정" right={`${D.name} · ${course}분`}>
         <div className="t-cap mb-2">루틴</div>
         <Seg label="루틴" value={day} onChange={C.pickDayFn} options={C.days().map(x => ({v:x.key, l:<>{x.name}{x.key === C.nextDay() && <span className="text-blue text-[12px] font-semibold ml-1">차례</span>}</>}))} />
         <div className="t-cap mt-4 mb-2">코스</div>
         <Seg label="코스" value={course} onChange={C.pickCourse} disabledFn={v => !C.courseOk(v, week)} options={COURSES.map(c => ({v:c.min, l:`${c.min}분`}))} />
         <p className="t-cap mt-2">{COURSES.map(c => C.courseOk(c.min, week) ? `${c.min}분 ${C.itemsFor(day, c.min).length}종목` : `${c.min}분은 2주차부터`).join(' · ')}</p>
         {week <= 2 && <p className="t-cap mt-1">{week === 1 ? '1주차는 2세트라 실제 시간이 더 짧아요.' : '2주차는 일부 종목만 3세트예요.'}</p>}
-    </Fold>
 
-    <section className="card mb-3">
-      <h2 className="t-h2">시작 전 체크</h2>
       <div className="t-cap mt-4 mb-2">컨디션</div>
       <Seg label="컨디션" value={d.condition} onChange={v => C.setDraft({condition:v})} options={['좋음', '보통', '피곤'].map(v => ({v, l:v}))} />
       <div className="t-cap mt-4 mb-2">오른쪽 어깨</div>
@@ -59,10 +58,9 @@ function Idle() {
       {d.shoulder >= 2 && <Warn>어깨가 불편한 날이에요. 프레스 무게를 낮추고, 아프면 그 동작은 건너뛰세요.</Warn>}
       <button onClick={() => C.copyForClaude('today')} className="mt-3 w-full flex items-center gap-3 min-h-[56px] px-4 rounded-[14px] bg-blueSoft text-left">
         <Icon name="sparkle" className="w-5 h-5 flex-none text-blue" /><span className="flex-1 min-w-0"><b className="t-b1 block !text-[15px] text-blueInk">Claude에게 브리핑 받기</b><span className="t-cap block !text-blueInk opacity-75">오늘 계획을 복사해 채팅에 붙여 넣어요</span></span><Icon name="copy" className="w-[18px] h-[18px] flex-none text-blue" /></button>
-    </section>
+    </Fold>
 
-    <section className="card mb-3">
-      <div className="flex items-baseline justify-between mb-1"><h2 className="t-h2">운동 순서</h2><span className="t-cap">눌러서 사용법 보기</span></div>
+    <Fold title="운동 순서 보기">
       <LayoutGroup><div className="row-sep">
         <AnimatePresence initial={false}>{items.map((it, k) => { const p = it._p, t = C.targetFor(it.id, week);
           return <motion.button layout key={it.id + it.tier} initial={{opacity:0, height:0}} animate={{opacity:1, height:'auto'}} exit={{opacity:0, height:0}} transition={{duration:.2}}
@@ -73,11 +71,16 @@ function Idle() {
       </div></LayoutGroup>
       {adj.length > 0 && <p className="t-cap !text-blue mt-2">펌핑·근육통 자동 조정: {adj.map(([p, v]) => `${p} ${v > 0 ? '+' : ''}${v}세트`).join(', ')}</p>}
       <p className="t-cap mt-3 pt-3 border-t border-line">준비운동 · 싸이클 5분 → 케이블 페이스풀 2×15</p>
-    </section>
+    </Fold>
 
-    <Fold title="이번 주 운동량 · 단백질 · 회복"><div className="space-y-4"><VolumeCard compact flat /><ProteinCard flat /><div><div className="t-cap mb-2">부위별 회복</div><BodyMap compact /></div></div></Fold>
+    <Fold title="이번 주 기록">
+      <div className="flex items-center justify-between mt-4 pt-4 border-t border-line" aria-label={`이번 주 ${n}회, 목표 ${g}회`}>
+        <span className="t-b2">이번 주 <b className="text-ink font-semibold ml-1">{n}/{g}회</b>{st > 0 && <span className="text-blue font-semibold ml-2">{st}주 연속</span>}</span>
+        <span className="flex gap-1">{Array.from({length:Math.max(g, n)}, (_, i) => <motion.i key={i} initial={false} animate={{backgroundColor:i < n ? 'var(--blue)' : '#e5e8eb'}} className="w-5 h-[5px] rounded-full" />)}</span>
+      </div>
+      <div className="space-y-4"><VolumeCard compact flat /><ProteinCard flat /><div><div className="t-cap mb-2">부위별 회복</div><BodyMap compact /></div></div></Fold>
     <div className="fixed inset-x-0 z-10 px-4 pt-6 pb-2.5" style={{bottom:'calc(64px + env(safe-area-inset-bottom))', background:'linear-gradient(transparent, var(--bg) 40%)'}}>
-      <Button variant="primary" size="lg" className="w-full max-w-[528px] mx-auto flex" onClick={() => { C.startSession(); S.focus = true; C.emit(); }}>운동 시작하기</Button>
+      <Button variant="primary" size="lg" className="w-full max-w-[528px] mx-auto flex" disabled={!first} onClick={() => { C.startSession(); S.focus = true; C.emit(); }}>운동 시작하기</Button>
     </div>
   </>;
 }

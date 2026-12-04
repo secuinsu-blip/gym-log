@@ -38,6 +38,7 @@ function SessionSheet() {
   return <>
     <Top title={s.sheet.fresh ? '수고하셨어요!' : C.dayName(x.day, x)} sub={`${C.md(x.date)} ${C.dow(x.date)}요일 · ${x.week}주차 · ${C.dayName(x.day, x)}${x.course ? ` · ${x.course}분 코스` : ''}`} />
     <Summary s={x} />
+    {r && <ReportCard r={r} stale={!!(x.editedAt && r.createdAt && x.editedAt > r.createdAt)} />}
     {ups.length > 0 && <section className="card mb-3"><h2 className="t-h2 mb-1">지난번과 비교</h2><div className="row-sep">{ups.map(({e, v, bn, bw}) => <div key={e.id} className="flex items-center gap-3 py-2.5">
       <span className={cn('flex-none text-[12px] font-bold rounded-md px-2 py-0.5', VC[v])}>{VL[v]}</span><Pn className="flex-1" title={EX[e.id].name} sub={`${C.wTxt(e.id, e.unit, bw.w)}×${bw.r} → ${C.wTxt(e.id, e.unit, bn.w)}×${bn.r}`} /></div>)}</div></section>}
     <section className="card mb-3">
@@ -48,14 +49,33 @@ function SessionSheet() {
     {C.sameDayOthers(x).length > 0 && <section className="card mb-3"><h2 className="t-h2">같은 날 기록이 더 있어요</h2><p className="t-cap mt-1">합치면 이 기록 하나로 정리돼요. 무게·횟수가 똑같은 종목은 한 번만 남아요.</p>
       <div className="row-sep mt-2">{C.sameDayOthers(x).map(o => <div key={o.id} className="flex items-center gap-3 py-2.5"><Pn className="flex-1" title={`${C.hm(o.startedAt)} · ${o.exercises.map(e => EX[e.id]?.name).filter(Boolean).join(', ')}`} sub={`${o.exercises.length}종목${o.manual ? ' · 직접 추가' : ''}`} />
         <Button size="sm" variant="blue" onClick={() => C.mergeInto(x.id, o.id)}>합치기</Button></div>)}</div></section>}
-    {r && <Fold title="예전 AI 코치 리포트"><div><h3 className="t-b1 mb-1">{r.headline}</h3>
-      {r.growth?.map(o => <p key={o.id} className="t-b2 !text-ink mt-1"><b className="font-semibold">{EX[o.id]?.name}</b> · {o.detail}</p>)}
-      {r.coachNote && <p className="t-b2 mt-2">{r.coachNote}</p>}</div></Fold>}
     <section className="card mb-3"><div className="flex items-center justify-between mb-1"><h2 className="t-h2">세트 기록</h2><Button size="sm" variant="soft" onClick={() => C.openEdit(x)}>수정</Button></div>
       <div className="row-sep">{x.exercises.map((e, i) => <div key={i} className="flex justify-between items-center gap-3 py-2.5"><Pn title={EX[e.id].name} sub={`${EX[e.id].gear}${e.pain != null ? ` · 어깨 ${e.pain}` : ''}${e.pump ? ` · 펌핑 ${['', '약', '중', '강'][e.pump]}` : ''}`} />
         <span className="flex flex-col items-end num text-[15px] whitespace-nowrap">{e.sets.map((t, j) => <span key={j} className={prs.has(t) ? 'text-gold' : ''}>{t.type === 'w' ? <small className="text-mute mr-1">W</small> : null}{t.w}{C.uL(e.id, e.unit)}×{t.r}{t.rir != null ? <small className="text-mute ml-1">{t.rir >= 3 ? '3+' : t.rir}남김</small> : null}</span>)}</span></div>)}</div></section>
     <div className="text-center"><Button variant="link" onClick={() => C.deleteSession(x)}>{s.delArmed === x.id ? '한 번 더 누르면 삭제돼요' : '이 기록 삭제'}</Button></div>
   </>;
+}
+
+/* 코치 리포트 카드: 밤마다 Claude가 저장소에 써 넣은 리포트(session.report)를 보여 줌
+   형식: {by, createdAt, headline, growth:[{id, verdict, detail}], next:[{id, w, reps, sets, rir, note}], week, shoulder:[], rest:[], questions:[], evidence} */
+const arr = v => Array.isArray(v) ? v : v ? [v] : [];
+function ReportCard({r, stale, title = '코치 리포트'}) {
+  React.useEffect(() => { if (r.createdAt && (!C.S.settings.seenReport || C.S.settings.seenReport < r.createdAt)) C.setSetting('seenReport', r.createdAt); }, [r.createdAt]);
+  const when = r.createdAt ? `${C.md(C.ymd(new Date(r.createdAt)))} ${C.hm(r.createdAt)}` : '';
+  return <section className="card mb-3">
+    <div className="flex items-center gap-2"><span className="w-7 h-7 rounded-full bg-blueSoft text-blue grid place-items-center flex-none"><Icon name="sparkle" className="w-4 h-4" /></span><h2 className="t-h2 flex-1">{title}</h2><span className="t-cap">{r.by === 'claude' ? 'Claude' : 'AI'}{when && ' · ' + when}</span></div>
+    {r.headline && <p className="t-b1 mt-3">{r.headline}</p>}
+    {stale && <p className="t-cap !text-warn mt-1">리포트 이후 기록을 고쳤어요. 처방은 다음 리포트에서 다시 계산돼요.</p>}
+    {arr(r.growth).length > 0 && <div className="mt-3 space-y-1.5">{arr(r.growth).map((g, k) => <div key={k} className="flex items-start gap-2"><span className={cn('flex-none text-[12px] font-bold rounded-md px-2 py-0.5 mt-0.5', VC[g.verdict] || VC.flat)}>{VL[g.verdict] || '기록'}</span><span className="t-b2 !text-ink"><b className="font-semibold">{EX[g.id]?.name || g.id}</b> · {g.detail}</span></div>)}</div>}
+    {arr(r.next).length > 0 && <><div className="t-cap mt-4 mb-1">다음 운동 처방</div><div className="row-sep">{arr(r.next).map((n, k) => <div key={k} className="py-2.5">
+      <div className="flex items-baseline justify-between gap-3"><b className="t-b1 truncate">{EX[n.id]?.name || n.id}</b><span className="t-b1 num whitespace-nowrap">{n.w != null ? C.wTxt(n.id, C.unitOf(n.id), n.w) : '-'} × {n.reps}{n.sets ? ` × ${n.sets}세트` : ''}</span></div>
+      <div className="t-cap mt-0.5">{n.rir != null ? `${n.rir}개 남기고 멈추기` : ''}{n.rir != null && n.note ? ' · ' : ''}{n.note || ''}</div></div>)}</div></>}
+    {r.week && <><div className="t-cap mt-4 mb-1">이번 주에 채울 것</div><p className="t-b2 !text-ink">{r.week}</p></>}
+    {(arr(r.shoulder).length > 0 || arr(r.rest).length > 0) && <><div className="t-cap mt-4 mb-1">어깨·휴식</div><ul className="space-y-1">{[...arr(r.shoulder), ...arr(r.rest)].map((t, k) => <li key={k} className="t-b2 !text-ink flex gap-2"><span className="text-sub">•</span><span>{t}</span></li>)}</ul></>}
+    {r.coachNote && <p className="t-b2 mt-3">{r.coachNote}</p>}
+    {arr(r.questions).length > 0 && <div className="mt-4 rounded-[12px] bg-warnSoft px-3 py-2.5"><div className="text-[13px] font-semibold text-warn mb-1">확인해 주세요</div>{arr(r.questions).map((q, k) => <p key={k} className="text-[14px] text-warn leading-snug">{q}</p>)}</div>}
+    {r.evidence && <p className="t-cap mt-3">근거 · {r.evidence}</p>}
+  </section>;
 }
 
 function PeriodSheet() {
@@ -65,6 +85,7 @@ function PeriodSheet() {
   return <>
     <Top title={`${week}주차 요약`} sub={`${C.md(w.from)} ~ ${C.md(w.to)} · 기록으로 자동 계산`} />
     <div className="grid grid-cols-4 gap-2 mb-3"><K v={`${w.count}/${w.goal}`} l="운동 횟수" /><K v={w.minutes} l="분" /><K v={w.sets} l="세트" /><K v={w.prs.length} l="신기록" /></div>
+    {s.reports['w' + week] && <ReportCard r={s.reports['w' + week]} title={`${week}주차 코치 리포트`} />}
     <section className="card mb-3"><h2 className="t-h2 mb-2">이번 주 체크</h2><div className="space-y-2">{w.notes.map((n, i) => <Note key={i} tone={n.tone}>{n.text}</Note>)}</div></section>
     <section className="card mb-3"><h2 className="t-h2 mb-1.5">부위별 세트</h2><div className="space-y-1.5">{C.VOL_PARTS.map(p => { const t = C.volTarget(p, week), n = w.parts[p];
       return <div key={p} className="grid grid-cols-[34px_minmax(0,1fr)_58px] items-center gap-2 text-[14px] font-medium"><span className="font-semibold">{p}</span>

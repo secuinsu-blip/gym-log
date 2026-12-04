@@ -7,7 +7,7 @@ import { Icon, Pn, Empty } from '../components/ui.jsx';
 export const LogRow = ({s}) => { const st = s.stats || C.stats(s), pr = C.prsIn(s).size;
   return <button onClick={() => C.openSheet({mode:'session', sid:s.id})} className="w-full flex items-center gap-3 py-3 min-h-[60px] text-left">
     <span className="flex-none w-2 h-2 rounded-full" style={{background:C.dayColor(s.day)}} />
-    <Pn className="flex-1" title={`${C.dayName(s.day, s)} · ${st.sets}세트 · ${C.mins(s.durationSec)}`} sub={`${st.volume.toLocaleString()}kg${pr ? ` · 신기록 ${pr}개` : ''}${s.manual ? ' · 직접 추가' : ''}`} />
+    <Pn className="flex-1" title={`${C.dayName(s.day, s)} · ${st.sets}세트 · ${C.mins(s.durationSec)}`} sub={`${st.volume.toLocaleString()}kg${pr ? ` · 신기록 ${pr}개` : ''}${s.report ? ' · 코치 리포트' : ''}`} />
     <span className="t-b2 whitespace-nowrap">{C.md(s.date)} {C.dow(s.date)}</span></button>; };
 
 export default function Reports() {

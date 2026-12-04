@@ -37,6 +37,9 @@ function Idle() {
       </div>}
     </section>
 
+    {(() => { const rs = C.doneSessions().filter(x => x.report?.createdAt && x.report.createdAt > (s.settings.seenReport || '')); const lr = rs[rs.length - 1]; const wr = Object.values(s.reports || {}).filter(r => r?.createdAt && r.createdAt > (s.settings.seenReport || '') && String(r.id || '').startsWith('w')).pop();
+      return lr ? <Banner icon="sparkle" tone="bg-blueSoft text-blue" title="코치 리포트가 도착했어요" sub={`${C.md(lr.date)} ${C.dayName(lr.day, lr)} · ${lr.report.headline || '다음 운동 처방 포함'}`} onClick={() => C.openSheet({mode:'session', sid:lr.id})} />
+        : wr ? <Banner icon="sparkle" tone="bg-blueSoft text-blue" title={`${String(wr.id).slice(1)}주차 코치 리포트가 도착했어요`} sub={wr.headline || '이번 주 평가와 다음 주 계획'} onClick={() => C.openSheet({mode:'period', week:+String(wr.id).slice(1)})} /> : null; })()}
     {C.backupDue() && <Banner icon="share" tone="bg-warnSoft text-warn" title="기록 백업할 때예요" sub={C.backupAgeDays() == null ? '아직 백업한 적이 없어요' : `마지막 백업 ${C.backupAgeDays()}일 전`} cta="백업" onClick={() => C.exportBackup(true)} />}
     {showWeek && <Banner icon="report" tone="bg-blueSoft text-blue" title={`${lastW}주차 요약이 나왔어요`} sub="부위별 세트와 다음 주 할 일" onClick={() => { C.setSetting('seenSummary', lastW); C.openSheet({mode:'period', week:lastW}); }} />}
 

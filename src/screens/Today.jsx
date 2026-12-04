@@ -21,7 +21,7 @@ function Idle() {
   const sore = sorePartsList(), adj = Object.entries(s.settings.volAdj || {}).filter(([, v]) => v);
   const Banner = ({icon, tone, title, sub, cta, onClick}) => <button onClick={onClick} className="card w-full !py-4 mb-3 flex items-center gap-3 text-left">
     <span className={cn('flex-none w-10 h-10 rounded-full grid place-items-center', tone)}><Icon name={icon} className="w-5 h-5" /></span>
-    <span className="flex-1 min-w-0"><b className="t-b1 block">{title}</b><span className="t-cap block">{sub}</span></span>
+    <span className="flex-1 min-w-0"><b className="t-b1 block">{title}</b><span className="t-cap block line-clamp-1">{sub}</span></span>
     {cta ? <span className="t-b1 !text-[15px] text-blue flex-none">{cta}</span> : <Icon name="chev" className="w-5 h-5 text-sub flex-none" />}</button>;
   return <>
     <div className="flex items-center justify-between px-1 mb-3"><span className="t-b1 text-[#4e5968]">인수의 운동 기록</span><span className="t-b2 num !font-medium">{today.slice(5).replace('-', '.')} {C.dow(today)}</span></div>
